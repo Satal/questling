@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "rounds": [0, 0, 0, 0], "stars": 0, "unlock_all": false, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "rounds": [0, 0, 0, 0], "stars": 0, "friends": {}, "unlock_all": false, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -37,6 +37,15 @@ func finish_round(stage: int) -> void:
 	data["rounds"][stage] += 1
 	data["stars"] += 1
 	store()
+
+## The friends met so far in one theme.
+func friends_met(theme_id: String) -> Array:
+	return data["friends"].get(theme_id, [])
+
+func meet(theme_id: String, friend: String) -> void:
+	if friend not in friends_met(theme_id):
+		data["friends"][theme_id] = friends_met(theme_id) + [friend]
+		store()
 
 func unlocked(stage: int) -> bool:
 	return stage == 0 or data["unlock_all"] or data["rounds"][stage - 1] >= 1
@@ -73,6 +82,16 @@ func key_pool() -> Array:
 				return Content.LETTERS.slice(0, size)
 		size += 4
 	return Content.LETTERS
+
+## Every treasure word tried so far, plus one new one.
+func treasure_pool(words: Array) -> Array:
+	var pool := []
+	for word in words:
+		pool.append(word)
+		var e := entry("words_see", word)
+		if e["right"] + e["wrong"] == 0:
+			break
+	return pool
 
 func word_pool(kind: String) -> Array:
 	var pool := []

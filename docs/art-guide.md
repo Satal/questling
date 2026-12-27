@@ -50,6 +50,10 @@ and carries a satchel, not a weapon.
 | `background.png` | Bright woodland meadow, a path running left to right along the bottom third | full scene, 16:9 |
 | `goal.png` | The place the hero is heading for: a small friendly castle | transparent |
 | `reward.png` | What the hero collects: a pale blue crystal | transparent |
+| `home.png` | Optional. The home screen, with a large castle filling the right side and open space on the left | full scene, 16:9 |
+| `background_1.png` to `background_3.png` | Optional. A scene for each later quest: stream, crystal cave, castle garden | full scene, 16:9 |
+| `friend_*.png` | Friends to meet: fox, owl, hedgehog, dragon, unicorn, rabbit | transparent |
+| `word_*.png` | Treasure word pictures: crown, queen, dress, ring | transparent |
 
 Pictures that need transparency are generated on a flat #FF00FF magenta background and keyed out
 afterwards with `tools/key.sh in.png out.png`. Magenta, not green, because her tunic is green.

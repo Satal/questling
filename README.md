@@ -2,7 +2,8 @@
 
 Little adventures in reading, writing and typing, for children of about 4 to 7.
 
-Each quest is a short walk to the castle. Every right answer moves the hero a step closer. There is no timer,
+Each quest is a short walk along a path. Every right answer moves the hero a step closer and collects a crystal,
+and a new friend is waiting at the end. Friends then live outside the castle on the home screen. There is no timer,
 no losing, no adverts, no account and no internet connection. It supports what children do at school and does
 not replace it.
 
@@ -10,7 +11,7 @@ not replace it.
 
 1. **Know the letters**: hear a sound, pick the letter. "a" gets extra practice in its handwritten, printed and capital shapes.
 2. **Find the key**: see a letter, press it. Keys arrive a few at a time.
-3. **Type what you see**: a picture and its word.
+3. **Type what you see**: a picture and its word. Two words in every quest are treasure words, such as "princess" or "castle".
 4. **Type what you hear**: just the sound. The picture is the reward.
 
 Letters and words a child finds hard come back more often. After two wrong keys, the right one lights up.
@@ -27,7 +28,8 @@ godot
 ```
 
 It is written to run on Linux, Windows and the Raspberry Pi. So far it has only been tested on Linux (x86-64).
-F11 switches full screen, and Escape goes back to the home screen.
+F11 switches full screen, and Escape goes back to the home screen. Keys 1 to 4 start a quest, and the space bar
+carries on to the next one.
 
 ## Grown-ups
 
@@ -38,7 +40,9 @@ sounds. Recordings and progress stay on your computer.
 ## Make a theme
 
 Copy a folder in `themes/`, change `theme.json`, and swap the pictures. Only `hero_idle.png`, `goal.png`,
-`reward.png` and `background.png` are required. `hero_walk`, `hero_cheer` and `hero_think` are optional.
+`reward.png` and `background.png` are required, plus a picture for each entry in `words` and `friends` in `theme.json`.
+`words` lists the theme's treasure words and the picture each one uses. `friends` can be empty. `hero_walk`, `hero_cheer` and `hero_think` are optional, and so are
+`home` (a home screen with the castle already in it) and `background_0` to `background_3` (one scene per quest).
 See [docs/art-guide.md](docs/art-guide.md). Never include a real child's name, photo or likeness.
 
 ## Tests
@@ -53,6 +57,6 @@ godot --headless res://tests/tests.tscn
 
 - Code: MIT, see [LICENSE](LICENSE).
 - `fonts/Andika-R.ttf`: SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
-- Princess Wren, her castle, crystal and meadow: made with Google Gemini, covered by the MIT licence as far as that applies.
+- Princess Wren, her friends, castle, treasures and scenes: made with Google Gemini, covered by the MIT licence as far as that applies.
 - Emoji pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - Computer voice: made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).

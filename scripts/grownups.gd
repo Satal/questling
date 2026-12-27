@@ -3,7 +3,7 @@ extends Control
 
 signal closed
 
-var keys: Array[String] = Content.voice_keys()
+var keys: Array[String] = Content.voice_keys(Look.treasure_words())
 var index := 0
 var microphone := AudioStreamPlayer.new()
 var recorder: AudioEffectRecord
@@ -17,6 +17,11 @@ var theme_button: Button
 
 func _ready() -> void:
 	name = "GrownUps"
+	# Carry on from where recording stopped last time.
+	for i in keys.size():
+		if not Voice.has_recording(keys[i]):
+			index = i
+			break
 	add_child(Ui.panel(Rect2(60, 20, 1160, 680)))
 	add_child(Ui.label("Grown-ups", 44, Rect2(60, 26, 1160, 64)))
 	add_child(Ui.button("Done", 28, Rect2(1040, 40, 150, 60), func(): closed.emit(), Look.color("accent")))
@@ -103,6 +108,8 @@ func next_theme() -> void:
 	var all := Look.available()
 	Look.use(all[(all.find(Look.id) + 1) % all.size()])
 	Save.data["theme"] = Look.id
+	keys = Content.voice_keys(Look.treasure_words())
+	index = mini(index, keys.size() - 1)
 	Save.store()
 	refresh()
 

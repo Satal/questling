@@ -27,13 +27,30 @@ func title(theme_id: String) -> String:
 func color(key: String) -> Color:
 	return Color(info["colors"][key])
 
-## A theme needs only `hero_idle`; missing poses borrow it.
+## Longer, exciting words that belong to this theme, such as "princess".
+func treasure_words() -> Array:
+	return info.get("words", {}).keys()
+
+func friends() -> Array:
+	return info.get("friends", [])
+
+## A theme needs only `hero_idle`, `goal`, `reward` and `background`; missing poses and scenes borrow those.
 func picture(key: String) -> Texture2D:
-	for name in [key, "hero_idle" if key.begins_with("hero_") else key]:
+	var spare := key
+	if key.begins_with("hero_"):
+		spare = "hero_idle"
+	elif key == "home" or key.begins_with("background_"):
+		spare = "background"
+	for name in [key, spare]:
 		var file := "res://themes/%s/%s.png" % [id, name]
 		if ResourceLoader.exists(file):
 			return load(file)
 	return null
 
+func has_picture(key: String) -> bool:
+	return ResourceLoader.exists("res://themes/%s/%s.png" % [id, key])
+
 func word_picture(word: String) -> Texture2D:
+	if word in treasure_words():
+		return picture(info["words"][word])
 	return load("res://assets/words/%s.png" % word)

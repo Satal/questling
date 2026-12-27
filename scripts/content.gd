@@ -25,6 +25,7 @@ const PHRASES := {
 	"say_type": "Type the word",
 	"say_listen": "Listen, then type the word",
 	"say_well_done": "Well done! You did it!",
+	"say_friend": "You found a new friend!",
 	"say_shapes": "These are all the same letter",
 }
 
@@ -55,10 +56,12 @@ static func voice_text(key: String) -> String:
 	return PHRASES.get(key, key)
 
 ## Everything a grown-up can record, most useful first.
-static func voice_keys() -> Array[String]:
+static func voice_keys(treasure: Array = []) -> Array[String]:
 	var out: Array[String] = []
 	for letter in LETTERS:
 		out.append("sound_" + letter)
+	for word in treasure:
+		out.append("word_" + word)
 	for word in all_words():
 		out.append("word_" + word)
 	for phrase in PHRASES:

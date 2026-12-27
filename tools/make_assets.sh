@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the stand-in pictures and the computer voice. Needs ImageMagick, espeak-ng, ffmpeg, pango-view
+# Makes the stand-in pictures and the computer voice. Needs ImageMagick, jq, espeak-ng, ffmpeg, pango-view
 # and the Noto Color Emoji font. Real theme art and your own recordings replace these.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,6 +44,8 @@ emoji 🌟 assets/icon.png 256
 emoji 👸 themes/princess/hero_idle.png 512;  emoji 🏰 themes/princess/goal.png 512;  emoji 💎 themes/princess/reward.png 256
 emoji 🧑‍🚀 themes/astronaut/hero_idle.png 512; emoji 🪐 themes/astronaut/goal.png 512; emoji ⭐ themes/astronaut/reward.png 256
 emoji 🦕 themes/dinosaur/hero_idle.png 512; emoji 🌋 themes/dinosaur/goal.png 512; emoji 🥚 themes/dinosaur/reward.png 256
+emoji 🚀 themes/astronaut/word_rocket.png; emoji 🌕 themes/astronaut/word_moon.png
+emoji 🦴 themes/dinosaur/word_bone.png; emoji 🌿 themes/dinosaur/word_leaf.png
 ground() { [[ -e $1 ]] || magick -size 1920x1080 "gradient:$2-$3" -fill "$4" -draw "ellipse 500,1150 1300,420 0,360" -fill "$5" -draw "ellipse 1500,1200 1300,440 0,360" "$1"; }
 ground themes/princess/background.png '#8FD0EC' '#EAF7FB' '#A9D48A' '#93C574'
 ground themes/astronaut/background.png '#2B2A5B' '#6C5BA7' '#A7A3C2' '#8E8AAE'
@@ -84,6 +86,8 @@ say say_press "Press the key" 140
 say say_type "Type the word" 140
 say say_listen "Listen, then type the word" 140
 say say_well_done "Well done! You did it!" 140
+for word in $(jq -r '.words | keys[]' themes/*/theme.json); do say "word_$word" "$word" 125; done
+say say_friend "You found a new friend!" 140
 say say_shapes "These are all the same letter" 140
 
 # Soft, low sounds only: nothing sudden or loud.
