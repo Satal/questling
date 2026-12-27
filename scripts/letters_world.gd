@@ -21,14 +21,17 @@ var busy := false
 var task := Control.new()
 var hero: TextureRect
 var keyboard: Control
-var slots: Array[Label] = []
+var card: Control
 var cards := {}
-var picture: TextureRect
 var listen: Button
 var gems: Array[TextureRect] = []
 var friend := "" # who is waiting at the end of this quest, if anyone is left to meet
 var finished := false
 var last_treasure := ""
+var last_tricky := ""
+var buffer := "" # letters typed so far towards a two-letter sound
+var story := ""
+var line: Label
 
 func _ready() -> void:
 	name = "Quest"
@@ -50,15 +53,17 @@ func _ready() -> void:
 		keyboard = preload("res://scripts/keyboard_view.gd").new()
 		keyboard.position = Vector2(260, 506)
 		add_child(keyboard)
+	if stage_index == 4:
+		story = Save.next_story()
 	ask()
 
 func ask() -> void:
 	for child in task.get_children():
 		task.remove_child(child)
 		child.queue_free()
-	slots.clear()
 	cards.clear()
 	typed = 0
+	buffer = ""
 	mistakes = 0
 	word_mistakes = 0
 	helped = false
@@ -69,13 +74,21 @@ func ask() -> void:
 	match stage_index:
 		0: ask_know()
 		1: ask_key()
+		4: ask_story()
 		_: ask_word()
 	busy = false
 	var intro: Array = [Content.STAGES[stage_index]["say"]] if step == 0 else []
-	Voice.say(intro + prompt())
+	# Sounding out is shown for the first two words of a quest, then she tries it herself.
+	var quiet := (stage_index == 2 and not told_whole() and step >= 2) or stage_index == 4
+	Voice.say(intro if quiet else intro + prompt())
 
 func prompt() -> Array:
-	return ["word_" + target] if stage_index >= 2 else ["sound_" + target]
+	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
+	if stage_index == 4:
+		return [line_key()]
+	if stage_index == 2 and not told_whole():
+		return Content.sounds_in(target)
+	return [Content.word_key(target)] if stage_index >= 2 else [Content.sound_key(target)]
 
 func add_listen_button(rect: Rect2) -> Button:
 	var button := Ui.button("", 30, rect, func(): Voice.say(prompt()), Look.color("accent"))
@@ -85,14 +98,15 @@ func add_listen_button(rect: Rect2) -> Button:
 
 func ask_know() -> void:
 	# "a" turns up once in every quest, because its shapes are the confusing ones.
-	target = "a" if step == 1 else Save.pick("letters", Content.LETTERS, target)
+	target = "a" if step == 1 else Save.pick("letters", Save.sound_pool(), target)
 	add_listen_button(Rect2(540, 70, 200, 200))
 	var options: Array = [target]
+	var pair := target in Content.PAIRS
 	var similar: Array = Content.LOOKALIKES.get(target, []).duplicate()
 	similar.shuffle()
 	options.append_array(similar.slice(0, 2))
 	while options.size() < 4:
-		var extra: String = Content.LETTERS.pick_random()
+		var extra: String = (Content.PAIRS if pair else Content.LETTERS).pick_random()
 		if extra not in options and not Content.same_sound(extra, target):
 			options.append(extra)
 	options.shuffle()
@@ -101,7 +115,7 @@ func ask_know() -> void:
 		var letter: String = options[i]
 		var face: Font = ThemeDB.fallback_font if shape == 1 else Look.letter_font
 		var text := letter.to_upper() if shape == 2 else letter
-		var card := Ui.button(text, 110, Rect2(250 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
+		var card := Ui.button(text, 96 if pair else 110, Rect2(250 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
 		task.add_child(card)
 		cards[letter] = card
 
@@ -116,35 +130,48 @@ func ask_word() -> void:
 	var seen := stage_index == 2
 	# Two treasure words in every quest: one part of the way along and one as the finale.
 	if seen and step in [2, STEPS - 1] and Look.treasure_words():
-		target = Save.pick(kind, Save.treasure_pool(Look.treasure_words()), last_treasure)
+		target = Save.pick(kind, Save.one_new_at_a_time(kind, Look.treasure_words()), last_treasure)
 		last_treasure = target
+	elif seen and step == 4:
+		target = Save.pick(kind, Save.one_new_at_a_time(kind, Content.TRICKY), last_tricky)
+		last_tricky = target
 	else:
 		target = Save.pick(kind, Save.word_pool(kind), target)
-	var pitch := minf(130.0, 720.0 / target.length())
-	var wide := 260.0 + target.length() * pitch
-	var left := 640.0 - wide / 2
-	task.add_child(Ui.panel(Rect2(left, 40, wide, 240)))
-	picture = Ui.picture(Look.word_picture(target), Rect2(left + 25, 65, 190, 190))
-	picture.visible = seen
-	task.add_child(picture)
-	listen = add_listen_button(Rect2(left + wide + 15, 110, 100, 100) if seen else Rect2(left + 55, 95, 130, 130))
-	for i in target.length():
-		var spot := Rect2(left + 240 + i * pitch, 80, pitch - 15, 160)
-		var slot := Ui.label(target[i] if seen else "", int(110 * minf(1.0, pitch / 115.0)), spot)
-		slot.modulate.a = 0.3
-		task.add_child(Ui.panel(Rect2(spot.position + Vector2(4, 150), Vector2(pitch - 23, 8)), Ui.INK, 4))
-		task.add_child(slot)
-		slots.append(slot)
+	card = preload("res://scripts/word_card.gd").new()
+	card.setup(target, Look.picture("hero_cheer") if target in Content.TRICKY else Look.word_picture(target), seen, not told_whole())
+	# The picture is the reward for reading the word, not a clue for guessing it.
+	card.picture.visible = target in Look.treasure_words() and seen
+	task.add_child(card)
+	listen = add_listen_button(Rect2(card.left + card.wide + 15, 110, 100, 100) if seen else Rect2(card.left + 55, 95, 130, 130))
+
+## A line of a story with its last word missing. The picture says what is meant; reading the line says why.
+func ask_story() -> void:
+	var words: Array = Content.STORIES[story][step].split(" ")
+	target = words.back()
+	task.add_child(Ui.panel(Rect2(160, 14, 960, 84)))
+	line = Ui.label(" ".join(words.slice(0, -1)) + " ...", 50, Rect2(160, 14, 960, 84))
+	task.add_child(line)
+	card = preload("res://scripts/word_card.gd").new()
+	card.setup(target, Look.word_picture(target), false)
+	card.picture.visible = true
+	card.pivot_offset = Vector2(640, 0)
+	card.scale = Vector2.ONE * 0.84
+	card.position.y = 74
+	task.add_child(card)
+	listen = add_listen_button(Rect2(1140, 10, 92, 92))
+
+func line_key() -> String:
+	return "line_%s_%d" % [story, step]
 
 func word_kind() -> String:
 	return "words_see" if stage_index == 2 else "words_hear"
 
-## In a word like "princess" the letters don't make their usual sounds, so only the whole word is spoken.
-func is_treasure() -> bool:
-	return target in Look.treasure_words()
+## In words like "princess" and "said" the letters don't make their usual sounds, so only the whole word is spoken.
+func told_whole() -> bool:
+	return target in Look.treasure_words() or target in Content.TRICKY
 
 func wanted() -> String:
-	return target[typed] if stage_index >= 2 else target
+	return target[typed].to_lower() if stage_index >= 2 else target
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo() or event.unicode == 0:
@@ -159,7 +186,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if keyboard:
 			keyboard.flash(letter)
-		answer(letter)
+		if stage_index == 0 and target.length() == 2:
+			answer_pair(letter)
+		else:
+			answer(letter)
+
+## Two-letter sounds can be typed as well as clicked.
+func answer_pair(letter: String) -> void:
+	buffer += letter
+	if buffer in cards:
+		var choice := buffer
+		buffer = ""
+		if not cards[choice].disabled:
+			answer(choice)
+	elif not cards.keys().any(func(choice): return choice.begins_with(buffer)):
+		buffer = letter if cards.keys().any(func(choice): return choice.begins_with(letter)) else ""
 
 func answer(letter: String) -> void:
 	if busy:
@@ -179,27 +220,27 @@ func wrong(letter: String) -> void:
 	mistakes += 1
 	word_mistakes += 1
 	hero.texture = Look.picture("hero_think")
+	if stage_index == 0:
+		Save.mix_up(target, letter)
 	if letter in cards:
 		cards[letter].disabled = true
 	if mistakes >= HINT_AFTER_WRONG:
 		help()
 	Voice.effect("soft")
-	Voice.say(["sound_" + wanted()] if stage_index == 2 and not is_treasure() else prompt())
+	Voice.say([Content.sound_at(target, typed)] if stage_index in [2, 4] and not told_whole() else prompt())
 
 func help() -> void:
 	helped = true
 	if keyboard:
 		keyboard.hint(wanted())
-		if stage_index == 3:
-			slots[typed].text = wanted()
+		if stage_index >= 3:
+			card.slots[typed].text = wanted()
 	elif target in cards:
 		Ui.bounce(cards[target], 1.25)
 
 func right_in_word() -> void:
-	slots[typed].text = wanted()
-	slots[typed].modulate.a = 1.0
-	Ui.bounce(slots[typed])
-	var sound: Array = [] if is_treasure() else ["sound_" + wanted()]
+	card.fill(typed)
+	var sound: Array = [] if told_whole() or not Content.ends_sound(target, typed) else [Content.sound_at(target, typed)]
 	typed += 1
 	mistakes = 0
 	keyboard.clear()
@@ -207,10 +248,14 @@ func right_in_word() -> void:
 		Voice.say(sound)
 		return
 	Save.record(word_kind(), target, word_mistakes == 0 and not helped)
-	picture.visible = true
-	listen.visible = stage_index == 2 # in the last quest the picture takes its place
-	Ui.bounce(picture, 1.3)
-	celebrate(sound + ["word_" + target])
+	card.picture.visible = true
+	listen.visible = stage_index != 3 # there the picture takes its place
+	Ui.bounce(card.picture, 1.3)
+	if stage_index == 4:
+		line.text = Content.STORIES[story][step] + "."
+		celebrate(sound + [line_key()])
+	else:
+		celebrate(sound + [Content.word_key(target)])
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:
@@ -224,6 +269,7 @@ func show_shapes() -> void:
 func celebrate(words: Array) -> void:
 	busy = true
 	step += 1
+	Save.earn(1)
 	Voice.effect("chime")
 	var shapes := stage_index == 0 and target == "a"
 	Voice.say(["say_shapes"] if shapes else words)
@@ -231,7 +277,7 @@ func celebrate(words: Array) -> void:
 	var tween := create_tween()
 	tween.tween_property(hero, "position:x", 20.0 + step * 160.0, 0.9).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(collect.bind(gems[step - 1]))
-	tween.tween_interval(2.4 if shapes else (1.6 if words else 0.7))
+	tween.tween_interval(2.4 if shapes else (2.8 if stage_index == 4 else 1.6 if words else 0.7))
 	tween.tween_callback(finish if step >= STEPS else ask)
 
 func collect(gem: TextureRect) -> void:
@@ -248,6 +294,8 @@ func onwards() -> void:
 
 func finish() -> void:
 	finished = true
+	if story:
+		Save.data["stories"][story] = int(Save.data["stories"].get(story, 0)) + 1
 	Save.finish_round(stage_index)
 	if friend:
 		Save.meet(Look.id, friend)
@@ -255,11 +303,15 @@ func finish() -> void:
 		child.queue_free()
 	keyboard = null
 	Voice.effect("fanfare")
-	Voice.say(["say_well_done", "say_friend"] if friend else ["say_well_done"])
+	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(740, 150, 350, 370))
 	add_child(met)
 	Ui.bounce(met, 1.2)
 	add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
+	# Writing by hand teaches letters better than typing does, so every quest ends with a pencil.
+	add_child(Ui.panel(Rect2(545, 250, 190, 230)))
+	add_child(Ui.label("✏️", 60, Rect2(545, 256, 190, 90)))
+	add_child(Ui.label(target, 80 if target.length() < 4 else int(300.0 / target.length()), Rect2(545, 340, 190, 130)))
 	var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
 	add_child(gem)
 	Ui.bounce(gem, 1.6)
@@ -275,4 +327,4 @@ func _process(delta: float) -> void:
 		waited = 0.0
 		if stage_index > 0:
 			help()
-		Voice.say(prompt())
+		Voice.say([Content.sound_at(target, typed)] if stage_index == 4 else prompt())

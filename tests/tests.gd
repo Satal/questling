@@ -34,15 +34,37 @@ func wait_until(ready_check: Callable) -> bool:
 		await get_tree().process_frame
 	return false
 
+func forget_saves() -> void:
+	for ending in ["", ".bak", ".new"]:
+		DirAccess.remove_absolute(Save.path + ending)
+
+func damaged_save() -> void:
+	Save.data["stars"] = 7
+	Save.store()
+	Save.data["stars"] = 8
+	Save.store()
+	var file := FileAccess.open(Save.path, FileAccess.WRITE)
+	file.store_string("{\"stars\": 8, \"let")
+	file.close()
+	Save.reload()
+	check(int(Save.data["stars"]) == 7, "a half-written save falls back to the one before")
+	Save.store()
+	Save.reload()
+	check(int(Save.data["stars"]) == 7, "saving works again after a damaged file")
+	forget_saves()
+	Save.reload()
+	check(int(Save.data["stars"]) == 0, "no save at all starts fresh")
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shots = arg.trim_prefix("--shots=")
 	Save.path = "user://test_progress.json"
 	Voice.folder = "user://test_recordings"
-	DirAccess.remove_absolute(Save.path)
+	forget_saves()
 	Save.reload()
 	content()
+	damaged_save()
 	recordings()
 	await get_tree().process_frame
 	main = load("res://main.tscn").instantiate()
@@ -52,16 +74,21 @@ func _ready() -> void:
 	Engine.time_scale = 4.0 if shots else 8.0
 	for index in Content.STAGES.size():
 		await quest(index)
-	check(Save.data["stars"] == 4, "four quests earn four stars")
-	check(Save.friends_met("princess").size() == 4, "each quest brings a new friend home")
+	check(Save.data["stars"] == 5, "five quests earn five stars")
+	check(Save.friends_met("princess").size() == 5, "each quest brings a new friend home")
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
+	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
+	await decorating()
+	await time_limit()
+	await pairs()
+	await progress()
 	main.home()
 	await press("2")
 	check(main.screen.name.begins_with("Quest") and main.screen.stage_index == 1, "the 2 key opens quest 2")
 	check(Save.unlocked(3), "finishing a stage opens the next")
 	var saved: Dictionary = Save.data.duplicate(true)
 	Save.reload()
-	check(JSON.stringify(saved) == JSON.stringify(Save.data) or int(Save.data["stars"]) == 4, "progress survives a restart")
+	check(JSON.stringify(saved) == JSON.stringify(Save.data) or int(Save.data["stars"]) == 5, "progress survives a restart")
 	for theme in Look.available():
 		Look.use(theme)
 		main.home()
@@ -73,7 +100,7 @@ func _ready() -> void:
 	check(main.screen.index == 0, "recording starts at the first sound without one")
 	await shot("grownups")
 	main.home()
-	DirAccess.remove_absolute(Save.path)
+	forget_saves()
 	print("%d failed" % failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -85,7 +112,7 @@ func content() -> void:
 		for letter in word:
 			if letter not in Content.LETTERS:
 				missing.append(word + ":" + letter)
-	for key in Content.voice_keys(Look.treasure_words()):
+	for key in Content.voice_keys(Look.theme_words(), "masdt"):
 		if Voice.stream_for(key) == null:
 			missing.append(key)
 	for theme in Look.available():
@@ -96,18 +123,37 @@ func content() -> void:
 		for word in Look.treasure_words():
 			if Look.word_picture(word) == null or Voice.stream_for("word_" + word) == null:
 				missing.append(theme + ":" + word)
+		for item in Look.decorations():
+			if not Look.has_picture("deco_" + item["word"]) or Voice.stream_for("word_" + item["word"]) == null:
+				missing.append(theme + "/deco_" + item["word"])
 		for friend in Look.friends():
 			if not Look.has_picture("friend_" + friend):
 				missing.append(theme + "/friend_" + friend)
 	Look.use("princess")
 	check(missing.is_empty(), "every word, sound and theme picture exists %s" % [missing])
+	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
+	check(Content.sounds_in("shell") == ["sound_sh", "sound_e", "sound_l"] and Content.sounds_in("duck")[-1] == "sound_k", "two letters can make one sound")
+	for order in Content.ORDERS.values():
+		var sorted: Array = order["letters"].duplicate()
+		sorted.sort()
+		check(sorted.size() == 26 and "".join(sorted) == "abcdefghijklmnopqrstuvwxyz", "letter order %s has every letter once" % order["title"])
+	for lines in Content.STORIES.values():
+		check(lines.size() == 6 and lines.all(func(text): return text.split(" ")[-1] in Content.all_words()), "a story has six lines that end in a word she can type")
+	check(Save.sound_pool().size() == 26, "two-letter sounds wait until the letters are met")
+	for letter in Content.LETTERS:
+		Save.record("letters", letter, true)
+	check(Save.sound_pool()[-1] == "sh" and Save.sound_pool().size() == 27, "then they arrive one at a time")
+	Save.data["letters"] = {}
+	Save.data["order"] = "masdt"
+	check(Save.key_pool() == ["m", "a", "s", "d", "t", "i"], "keys follow the chosen letter order")
+	Save.data["order"] = "satpin"
 	check(Content.LETTERS.size() == 26, "all 26 letters are taught")
 	Save.record("letters", "b", false)
 	Save.record("letters", "c", true)
 	check(Save.weight("letters", "b") > Save.weight("letters", "c"), "letters she misses come back more often")
 	check(Save.key_pool().size() == 6, "keys start with a small group")
-	check(Save.word_pool("words_see").size() == 6, "words start with the first set")
-	check(Save.treasure_pool(Look.treasure_words()) == ["princess"], "princess is the first treasure word")
+	check(Save.word_pool("words_see").size() == 7, "words start with the first set")
+	check(Save.one_new_at_a_time("words_see", Look.treasure_words()) == ["princess"], "princess is the first treasure word")
 
 func recordings() -> void:
 	var take := AudioStreamWAV.new()
@@ -144,12 +190,113 @@ func recordings() -> void:
 	DirAccess.remove_absolute(Voice.recording_path("sound_s"))
 	DirAccess.remove_absolute(Voice.folder)
 
+func time_limit() -> void:
+	check(Save.today()["seconds"] > 0.0 and not Save.time_is_up(), "play time is counted")
+	Save.data["limit_minutes"] = 10
+	main.play(0)
+	await get_tree().process_frame
+	Save.today()["seconds"] = 601.0
+	await press("z")
+	check(main.screen.name == "Quest", "running out of time does not interrupt a quest")
+	main.home()
+	check(main.screen.name == "Rest", "after that it is time to rest")
+	await shot("rest")
+	main.play(1)
+	check(main.screen.name == "Rest", "and no new quest can start")
+	main.grown_ups()
+	main.screen.more_time()
+	await shot("grownups_time")
+	main.home()
+	check(main.screen.name == "Home", "a grown-up can give ten more minutes")
+	Save.today()["seconds"] = 1190.0
+	check(not Save.time_is_up(), "ten more minutes really is ten")
+	Save.today()["seconds"] = 1270.0
+	check(Save.time_is_up(), "and then it ends again")
+	Save.data["played"]["day"] = "2000-01-01"
+	check(not Save.time_is_up(), "a new day starts fresh")
+	Save.today()["seconds"] = 99999.0
+	Save.data["limit_minutes"] = 0
+	check(not Save.time_is_up(), "no limit means no limit")
+
+func pairs() -> void:
+	for letter in Content.LETTERS:
+		Save.record("letters", letter, true)
+	main.play(0)
+	await get_tree().process_frame
+	var world = main.screen
+	# Ask for "sh" straight away rather than waiting for it to come up.
+	var kept: Dictionary = Save.data["letters"]
+	for i in 200:
+		world.ask()
+		if world.target == "sh":
+			break
+	check(world.target == "sh" and world.cards.size() == 4, "sh is asked with other two-letter sounds")
+	await shot("pair")
+	await press("s")
+	check(world.step == 0 and world.mistakes == 0, "the first letter of sh is not a mistake")
+	await press("h")
+	check(world.step == 1, "typing s then h answers sh")
+	Save.data["letters"] = kept
+
+func progress() -> void:
+	Save.data["letters"]["b"] = {"right": 1, "wrong": 2, "streak": 0}
+	Save.mix_up("b", "d")
+	var page = load("res://scripts/progress.gd")
+	check("d for b (1)" in page.mixups(), "mix-ups are remembered")
+	check(page.sheet_letters()[0] == "b", "the practice sheet starts with the hardest letter")
+	var folder := "user://test_practice"
+	page.write_sheet(folder)
+	var html := FileAccess.get_file_as_string(folder + "/practice-sheet.html")
+	check("Andika" in html and html.count("class=row") == 8, "the practice sheet has eight rows")
+	if shots:
+		DirAccess.make_dir_recursive_absolute(shots + "/sheet")
+	for file in DirAccess.get_files_at(folder):
+		if shots:
+			DirAccess.copy_absolute(folder + "/" + file, shots + "/sheet/" + file)
+		DirAccess.remove_absolute(folder + "/" + file)
+	DirAccess.remove_absolute(folder)
+	main.show_progress()
+	await get_tree().process_frame
+	check(main.screen.name == "Progress", "the progress page opens")
+	await shot("progress")
+
+func decorating() -> void:
+	main.decorate()
+	await get_tree().process_frame
+	var page = main.screen
+	await shot("decorate")
+	page.choose(Look.decorations()[0])
+	await press("z")
+	check(int(Save.data["gems"]) == 30, "crystals are not spent until the word is typed")
+	await press("f")
+	await shot("decorate_typing")
+	for letter in "lag":
+		await press(letter)
+	check(Save.placed("princess") == ["flag"] and int(Save.data["gems"]) == 24, "typing the word buys it")
+	page.choose(Look.decorations()[0])
+	check(page.item.is_empty(), "nothing can be bought twice")
+	Save.data["gems"] = 5
+	page.choose(Look.decorations()[1])
+	check(page.item.is_empty(), "she needs enough crystals")
+	Save.data["gems"] = 30
+	page.show_shelf()
+	await shot("decorate_after")
+	var before: Dictionary = Save.data.duplicate(true)
+	Save.data["castle"] = {"princess": Look.decorations().map(func(item): return item["word"])}
+	Save.data["friends"] = {"princess": Look.friends()}
+	main.home()
+	await get_tree().process_frame
+	await shot("full_castle")
+	Save.data = before
+
 func quest(index: int) -> void:
 	main.play(index)
 	await get_tree().process_frame
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
 	await shot(title)
+	if index == 2:
+		check(not world.card.picture.visible and world.prompt()[0].begins_with("sound_"), "see: the picture and the word are not given away")
 	# A wrong key must not move her on, and a second one brings help.
 	var bad := "z" if world.wanted() != "z" else "x"
 	await press(bad)
@@ -160,10 +307,13 @@ func quest(index: int) -> void:
 	while world.step < world.STEPS:
 		var before: int = world.step
 		if index == 2 and world.step in [2, world.STEPS - 1]:
-			check(world.is_treasure(), "see: step %d is a treasure word (%s)" % [world.step + 1, world.target])
+			check(world.target in Look.treasure_words(), "see: step %d is a treasure word (%s)" % [world.step + 1, world.target])
 			await shot("treasure_%d" % world.step)
 		if index >= 2:
-			for letter in world.target:
+			if index == 2 and world.step == 4:
+				check(world.target == "the" and world.prompt() == ["word_the"], "see: a tricky word is spoken whole")
+				await shot("tricky")
+			for letter in world.target.to_lower():
 				await press(letter)
 		else:
 			await press(world.target)
@@ -177,6 +327,6 @@ func quest(index: int) -> void:
 			return
 	check(await wait_until(func(): return int(Save.data["rounds"][index]) == 1), title + ": the quest can be finished")
 	await shot(title + "_done")
-	if index < 3:
+	if index < 4:
 		await press(" ")
 		check(main.screen.stage_index == index + 1, title + ": space carries on to the next quest")

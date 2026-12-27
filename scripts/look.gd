@@ -31,6 +31,14 @@ func color(key: String) -> Color:
 func treasure_words() -> Array:
 	return info.get("words", {}).keys()
 
+## Things to add to the castle: the word to type, its price in crystals, and where it goes.
+func decorations() -> Array:
+	return info.get("decorations", [])
+
+## Every word this theme adds, for recording.
+func theme_words() -> Array:
+	return treasure_words() + decorations().map(func(item): return item["word"])
+
 func friends() -> Array:
 	return info.get("friends", [])
 

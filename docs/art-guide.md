@@ -52,11 +52,15 @@ and carries a satchel, not a weapon.
 | `reward.png` | What the hero collects: a pale blue crystal | transparent |
 | `home.png` | Optional. The home screen, with a large castle filling the right side and open space on the left | full scene, 16:9 |
 | `background_1.png` to `background_3.png` | Optional. A scene for each later quest: stream, crystal cave, castle garden | full scene, 16:9 |
-| `friend_*.png` | Friends to meet: fox, owl, hedgehog, dragon, unicorn, rabbit | transparent |
+| `friend_*.png` | Friends to meet: fox, owl, hedgehog, dragon, unicorn, rabbit, squirrel, badger, fawn, duckling, mouse, bear | transparent |
+| `deco_*.png` | Things to put in the castle garden: flag, rose, lamp, pond, kite, tent, swing, pony | transparent |
 | `word_*.png` | Treasure word pictures: crown, queen, dress, ring | transparent |
 
+The word pictures in `assets/words/` are shared by every theme: one clear, everyday object each, on a transparent background.
+
 Pictures that need transparency are generated on a flat #FF00FF magenta background and keyed out
-afterwards with `tools/key.sh in.png out.png`. Magenta, not green, because her tunic is green.
+afterwards with `tools/key.sh in.png out.png`. Small pictures are drawn several to a sheet and cut up with
+`tools/cut.sh sheet.png 3x2 folder 384 name name ...`. Magenta, not green, because her tunic is green.
 
 The approved sheet is [character-bible-wren.png](character-bible-wren.png). The four hero poses are cut straight from it.
 

@@ -1,0 +1,34 @@
+{
+	"fox": [
+		"The fox has a hat",
+		"The hat is on the bed",
+		"A bug is in the hat",
+		"The bug is on a log",
+		"The fox has a nut",
+		"The nut is in the bag"
+	],
+	"pig": [
+		"The pig has a map",
+		"The map is in the box",
+		"The pig is on the bus",
+		"The hen is on the log",
+		"The hen has an egg",
+		"The pig is in the sun"
+	],
+	"cat": [
+		"The cat is on a log",
+		"The dog is in the van",
+		"The van has a net",
+		"A bat is in the net",
+		"The cat has a cup",
+		"The dog is in the bed"
+	],
+	"king": [
+		"The king has a ship",
+		"A duck is on the ship",
+		"The duck has a sock",
+		"A moth is on the sock",
+		"The king has a fish",
+		"The fish is in a shell"
+	]
+}

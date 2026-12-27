@@ -1,57 +1,119 @@
 # Questling
 
-Little adventures in reading, writing and typing, for children of about 4 to 7.
+**A free, gentle game that helps children of about 4 to 7 learn their letters, read simple words and find their way
+around a keyboard.** Walk Princess Wren along the path, collect crystals, meet animal friends and decorate the castle.
 
-Each quest is a short walk along a path. Every right answer moves the hero a step closer and collects a crystal,
-and a new friend is waiting at the end. Friends then live outside the castle on the home screen. There is no timer,
-no losing, no adverts, no account and no internet connection. It supports what children do at school and does
-not replace it.
+![The home screen: Princess Wren outside her castle with her animal friends](docs/screenshot-home.png)
 
-## The letters world
+- **Calm by design.** A daily time limit you choose. No countdowns, no losing, no adverts, no in-app purchases.
+- **Private.** No account and no internet connection needed to play. Everything stays on your computer.
+- **Your voice.** Record the letter sounds and words yourself, so your child hears you.
+- **Based on how schools teach.** It uses phonics, in an order many English schools follow. [Here is the thinking and the evidence](docs/learning.md).
 
-1. **Know the letters**: hear a sound, pick the letter. "a" gets extra practice in its handwritten, printed and capital shapes.
-2. **Find the key**: see a letter, press it. Keys arrive a few at a time.
-3. **Type what you see**: a picture and its word. Two words in every quest are treasure words, such as "princess" or "castle".
-4. **Type what you hear**: just the sound. The picture is the reward.
+Questling is extra practice. It supports school, bedtime stories and a pencil, and replaces none of them.
 
-Letters and words a child finds hard come back more often. After two wrong keys, the right one lights up.
+## What your child does
 
-## Run it
+| | Quest | What happens |
+|---|---|---|
+| 1 | **Know the letters** | Hear a sound, pick the letter |
+| 2 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
+| 3 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
+| 4 | **Type what you hear** | Hear a word and spell it from its sounds |
+| 5 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line |
 
-Install [Godot 4.7](https://godotengine.org/) or newer, then:
+Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
+place them. Each quest opens the next, and ends with something to write on paper.
+
+![Typing the word princess](docs/screenshot-word.png)
+
+## Get it running
+
+There is no one-click installer yet, so Questling runs inside Godot, the free program it is made with. It takes about ten minutes, once.
+
+1. Download **Godot 4.7** or newer (the standard version, not .NET) from [godotengine.org](https://godotengine.org/download) and unzip it.
+2. On this page, press the green **Code** button, choose **Download ZIP**, and unzip that too.
+3. Open Godot, choose **Import**, and pick the `project.godot` file inside the Questling folder.
+4. Press **F5** to play. **F11** switches full screen.
+
+It is written for Windows, Linux and the Raspberry Pi 4, but **so far it has only been tested on Linux**. If you try it on anything
+else, please [tell us how it went](https://github.com/Satal/questling/issues).
+
+<details>
+<summary>Using a terminal instead</summary>
 
 ```bash
 git clone https://github.com/Satal/questling
 cd questling
 godot --headless --import
-godot
+godot -- --fullscreen
 ```
+</details>
 
-It is written to run on Linux, Windows and the Raspberry Pi. So far it has only been tested on Linux (x86-64).
-F11 switches full screen, and Escape goes back to the home screen. Keys 1 to 4 start a quest, and the space bar
-carries on to the next one.
+## Set it up for your child
 
-## Grown-ups
+Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 
-Hold the **Grown-ups** button for two seconds to record your own voice for each sound and word, unlock stages,
-change the theme or quit. Recordings are strongly recommended: the built-in computer voice is poor at letter
-sounds. Recordings and progress stay on your computer.
+- **Record your voice.** Start with the 26 letter sounds. This is worth doing first, because the built-in computer voice is poor at them.
+  Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.
+- **Unlock every quest**, if your child is past the early ones.
+- **See progress.** Which letters are known, which get mixed up, and which words have been read and spelt.
+- **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
+- **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle) or *m a s d t* (as in Read Write Inc.).
+- **Set a daily time limit.** It starts at 30 minutes and can be 10 to 60, or off. A quest is never cut short: once it ends, the
+  castle says "See you tomorrow!" Only time spent playing counts, and you can add ten minutes for today.
+- **Change the theme.** Astronaut and dinosaur themes are there with simple stand-in pictures for now.
 
-## Make a theme
+## Tips for playing together
 
-Copy a folder in `themes/`, change `theme.json`, and swap the pictures. Only `hero_idle.png`, `goal.png`,
-`reward.png` and `background.png` are required, plus a picture for each entry in `words` and `friends` in `theme.json`.
-`words` lists the theme's treasure words and the picture each one uses. `friends` can be empty. `hero_walk`, `hero_cheer` and `hero_think` are optional, and so are
-`home` (a home screen with the castle already in it) and `background_0` to `background_3` (one scene per quest).
-See [docs/art-guide.md](docs/art-guide.md). Never include a real child's name, photo or likeness.
+- **Sit with them.** Talk about the words and cheer the tries as well as the right answers.
+- **Keep it short.** One or two quests is plenty. UK advice for ages 2 to 5 is no more than an hour of screens a day in total.
+- **Let them hunt for keys with any finger.** Touch typing can wait until their hands are bigger, at about 9 to 11.
+- **Get a pencil out.** Writing letters by hand helps children learn them more than typing does.
+- **Ask the school** which sounds they are on, and how they say them.
 
-## Tests
+## Keys
+
+| Key | Does |
+|---|---|
+| 1 to 5 | Start a quest from the home screen |
+| Space | Carry on after finishing a quest |
+| Escape | Back to the home screen |
+| F11 | Full screen on or off |
+
+## Help make it better
+
+Ideas and reports from parents and teachers are as welcome as code: [open an issue](https://github.com/Satal/questling/issues).
+Please don't post a child's name, photo or voice.
+
+<details>
+<summary>Make your own theme</summary>
+
+Copy a folder in `themes/`, change `theme.json`, and swap the pictures.
+
+- **Needed:** `hero_idle.png`, `goal.png`, `reward.png`, `background.png`.
+- **Optional:** `hero_walk`, `hero_cheer`, `hero_think`, `home` (a home screen with the castle already in it), and
+  `background_0` to `background_3` (one scene per quest).
+- **In `theme.json`:** `words` lists treasure words and the picture for each. `friends` needs a `friend_<name>.png` for each entry.
+  `decorations` needs a `deco_<word>.png`, a price, a place on the 1280 x 720 screen, and `sounds: true` only if every letter makes its usual sound.
+  `friends` and `decorations` can be empty.
+
+See the [art guide](docs/art-guide.md) for the look and the prompts. Never use a real child's name, photo or likeness.
+</details>
+
+<details>
+<summary>Work on the code</summary>
+
+Run the tests, which play the whole game through its real keyboard and buttons:
 
 ```bash
 godot --headless res://tests/tests.tscn
 ```
 
-`tools/make_assets.sh` regenerates the stand-in pictures and computer voice.
+- `scripts/content.gd` holds the letters, words and quests.
+- `scripts/letters_world.gd` runs a quest. `scripts/decorate.gd` runs the castle shop.
+- `tools/make_assets.sh` makes the computer voice and stand-in pictures.
+</details>
 
 ## Licences
 

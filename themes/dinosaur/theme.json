@@ -2,5 +2,6 @@
 	"title": "Dinosaur",
 	"colors": {"accent": "#FFB45C", "tile_0": "#D6E5A0", "tile_1": "#F7D9A8", "tile_2": "#BFE3D0", "tile_3": "#F3C1AE"},
 	"words": {"dinosaur": "hero_idle", "bone": "word_bone", "leaf": "word_leaf", "volcano": "goal"},
-	"friends": []
+	"friends": [],
+	"decorations": []
 }

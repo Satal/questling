@@ -8,19 +8,39 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "rounds": [0, 0, 0, 0], "stars": 0, "friends": {}, "unlock_all": false, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "rounds": [0, 0, 0, 0, 0], "mixups": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
-	if FileAccess.file_exists(path):
-		var stored = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if stored is Dictionary:
-			data.merge(stored, true)
+	var stored = read(path)
+	if stored == null:
+		stored = read(path + ".bak")
+	if stored != null:
+		data.merge(stored, true)
+		while data["rounds"].size() < Content.STAGES.size():
+			data["rounds"].append(0)
+		# Saves from before crystals could be spent: six for every quest finished.
+		if not stored.has("gems"):
+			data["gems"] = int(data["stars"]) * 6
 
+## The saved progress, or null if the file is missing or damaged.
+func read(file: String) -> Variant:
+	if not FileAccess.file_exists(file):
+		return null
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file)) != OK or not json.data is Dictionary:
+		return null
+	return json.data
+
+## Written beside the old save and then swapped in, so a flat battery halfway through never loses her progress.
 func store() -> void:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(data, "\t"))
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if file == null or not file.store_string(JSON.stringify(data, "\t")):
+		return
+	file.close()
+	if read(path) != null:
+		DirAccess.rename_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(path + ".new", path)
 
 func entry(kind: String, item: String) -> Dictionary:
 	return data[kind].get(item, {"right": 0, "wrong": 0, "streak": 0})
@@ -32,6 +52,34 @@ func record(kind: String, item: String, clean: bool) -> void:
 	e["streak"] = e["streak"] + 1 if clean else 0
 	data[kind][item] = e
 	store()
+
+## Remembers which letter was chosen by mistake, so a grown-up can see what gets confused.
+func mix_up(wanted: String, chosen: String) -> void:
+	var seen: Dictionary = data["mixups"].get(wanted, {})
+	seen[chosen] = int(seen.get(chosen, 0)) + 1
+	data["mixups"][wanted] = seen
+	store()
+
+func letters() -> Array:
+	return Content.ORDERS[data["order"]]["letters"]
+
+func tried(kind: String, item: String) -> bool:
+	var e := entry(kind, item)
+	return e["right"] + e["wrong"] > 0
+
+## Single letters first. Two-letter sounds join in, one at a time, once all the letters have been met.
+func sound_pool() -> Array:
+	var pool := letters().duplicate()
+	if pool.all(func(letter): return tried("letters", letter)):
+		pool.append_array(one_new_at_a_time("letters", Content.PAIRS))
+	return pool
+
+func next_story() -> String:
+	var best := ""
+	for story in Content.STORIES:
+		if best == "" or int(data["stories"].get(story, 0)) < int(data["stories"].get(best, 0)):
+			best = story
+	return best
 
 func finish_round(stage: int) -> void:
 	data["rounds"][stage] += 1
@@ -46,6 +94,41 @@ func meet(theme_id: String, friend: String) -> void:
 	if friend not in friends_met(theme_id):
 		data["friends"][theme_id] = friends_met(theme_id) + [friend]
 		store()
+
+## Play time for today. It starts again at midnight by this computer's clock.
+func today() -> Dictionary:
+	var day := Time.get_date_string_from_system()
+	if data["played"]["day"] != day:
+		data["played"] = {"day": day, "seconds": 0.0, "extra": 0}
+	return data["played"]
+
+func play_time(seconds: float) -> void:
+	today()["seconds"] += seconds
+
+## A limit of 0 means no limit.
+func time_is_up() -> bool:
+	var limit := int(data["limit_minutes"])
+	return limit > 0 and today()["seconds"] >= (limit + int(today()["extra"])) * 60.0
+
+func more_time(minutes: int) -> void:
+	# Counted from now, so ten more minutes always means ten.
+	var used := ceili(today()["seconds"] / 60.0)
+	today()["extra"] = maxi(int(today()["extra"]), used - int(data["limit_minutes"])) + minutes
+	store()
+
+func earn(count: int) -> void:
+	data["gems"] += count
+	store()
+
+func placed(theme_id: String) -> Array:
+	return data["castle"].get(theme_id, [])
+
+func place(theme_id: String, word: String, cost: int) -> void:
+	if word in placed(theme_id):
+		return
+	data["gems"] -= cost
+	data["castle"][theme_id] = placed(theme_id) + [word]
+	store()
 
 func unlocked(stage: int) -> bool:
 	return stage == 0 or data["unlock_all"] or data["rounds"][stage - 1] >= 1
@@ -76,20 +159,19 @@ func pick(kind: String, pool: Array, avoid := "") -> String:
 ## Keys arrive a few at a time, so the keyboard is learnt in small bites.
 func key_pool() -> Array:
 	var size := 6
-	while size < Content.LETTERS.size():
-		for letter in Content.LETTERS.slice(0, size):
+	while size < letters().size():
+		for letter in letters().slice(0, size):
 			if entry("keys", letter)["right"] == 0:
-				return Content.LETTERS.slice(0, size)
+				return letters().slice(0, size)
 		size += 4
-	return Content.LETTERS
+	return letters()
 
-## Every treasure word tried so far, plus one new one.
-func treasure_pool(words: Array) -> Array:
+## Everything tried so far, plus one new one.
+func one_new_at_a_time(kind: String, items: Array) -> Array:
 	var pool := []
-	for word in words:
-		pool.append(word)
-		var e := entry("words_see", word)
-		if e["right"] + e["wrong"] == 0:
+	for item in items:
+		pool.append(item)
+		if not tried(kind, item):
 			break
 	return pool
 

@@ -7,6 +7,7 @@ var stage := Control.new()
 var screen: Control
 var hold_time := 0.0
 var holding := false
+var since_input := 0.0
 
 func _ready() -> void:
 	randomize()
@@ -26,8 +27,11 @@ func _ready() -> void:
 func _centre() -> void:
 	stage.position = (size - STAGE_SIZE) / 2
 
+const IDLE_AFTER := 60.0 # walking away does not use up play time
+
 func show_screen(next: Control, scene := "background") -> void:
 	Voice.stop()
+	Save.store()
 	holding = false
 	if screen:
 		stage.remove_child(screen)
@@ -37,51 +41,62 @@ func show_screen(next: Control, scene := "background") -> void:
 	backdrop.texture = Look.picture(scene)
 	stage.add_child(screen)
 
+## Once today's time is up. A quest in progress is always allowed to finish first.
+func rest() -> void:
+	var page := Control.new()
+	page.name = "Rest"
+	page.add_child(preload("res://scripts/castle.gd").new())
+	page.add_child(Ui.panel(Rect2(40, 150, 560, 250)))
+	page.add_child(Ui.label("🌙", 80, Rect2(40, 160, 560, 110)))
+	page.add_child(Ui.label("See you tomorrow!", 52, Rect2(40, 275, 560, 90)))
+	add_grown_ups_button(page)
+	show_screen(page, "home")
+	Voice.say(["say_rest"])
+
 func home() -> void:
+	if Save.time_is_up():
+		rest()
+		return
 	var page := Control.new()
 	page.name = "Home"
-	if not Look.has_picture("home"):
-		page.add_child(Ui.picture(Look.picture("goal"), Rect2(730, 130, 530, 470)))
+	page.add_child(preload("res://scripts/castle.gd").new())
 	page.add_child(Ui.panel(Rect2(250, 20, 380, 96)))
 	page.add_child(Ui.label("Questling", 60, Rect2(250, 20, 380, 96)))
 	page.add_child(Ui.panel(Rect2(645, 20, 160, 96)))
 	page.add_child(Ui.picture(Look.picture("reward"), Rect2(652, 34, 68, 68)))
-	page.add_child(Ui.label(str(int(Save.data["stars"])), 46, Rect2(715, 30, 84, 76)))
+	page.add_child(Ui.label(str(int(Save.data["gems"])), 46, Rect2(715, 30, 84, 76)))
 	for i in Content.STAGES.size():
 		var open: bool = Save.unlocked(i)
-		var spot := Rect2(40 + (i % 2) * 300, 140 + (i / 2) * 186, 280, 170)
-		var tile := Ui.button("", 30, spot, play.bind(i), Look.color("tile_%d" % i))
+		var spot := Rect2(40 + (i % 2) * 300, 130 + (i / 2) * 156, 580 if i == 4 else 280, 88 if i == 4 else 146)
+		var tile := Ui.button("", 30, spot, play.bind(i), Look.color("tile_%d" % i if i < 4 else "accent"))
 		tile.name = "Stage%d" % i
 		tile.disabled = not open
-		var number := Ui.label(str(i + 1) if open else "🔒", 72, Rect2(0, 4, 280, 104))
-		var caption := Ui.label(Content.STAGES[i]["title"], 27, Rect2(0, 110, 280, 46))
+		var number := Ui.label(str(i + 1) if open else "🔒", 56 if i == 4 else 64, Rect2(20, 0, 80, 88) if i == 4 else Rect2(0, 2, 280, 92))
+		var caption := Ui.label(Content.STAGES[i]["title"], 27, Rect2(100, 0, 440, 88) if i == 4 else Rect2(0, 92, 280, 46))
 		tile.add_child(number)
 		tile.add_child(caption)
 		if not open:
 			number.modulate.a = 0.5
 			caption.modulate.a = 0.5
 		page.add_child(tile)
-	page.add_child(Ui.picture(Look.picture("hero_idle"), Rect2(640, 400, 200, 300)))
-	var met: Array = Save.friends_met(Look.id)
-	for i in met.size():
-		page.add_child(friend_picture(met[i], Rect2(30 + i * 102, 560, 98, 130)))
+	if Look.decorations():
+		page.add_child(Ui.button("Decorate", 30, Rect2(815, 20, 170, 96), decorate, Look.color("accent")))
+	add_grown_ups_button(page)
+	show_screen(page, "home")
+
+func add_grown_ups_button(page: Control) -> void:
 	var grown := Ui.button("Grown-ups: hold", 20, Rect2(20, 20, 210, 54), func(): pass)
 	grown.button_down.connect(func(): holding = true; hold_time = 0.0)
 	grown.button_up.connect(func(): holding = false)
 	page.add_child(grown)
-	show_screen(page, "home")
 
-## Friends live outside the castle once she has met them, and hop when they are clicked.
-func friend_picture(friend: String, spot: Rect2) -> TextureRect:
-	var node := Ui.picture(Look.picture("friend_" + friend), spot)
-	node.mouse_filter = Control.MOUSE_FILTER_STOP
-	node.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			Ui.bounce(node, 1.3)
-			Voice.effect("chime"))
-	return node
+func _input(_event: InputEvent) -> void:
+	since_input = 0.0
 
 func _process(delta: float) -> void:
+	since_input += delta
+	if screen and screen.name in ["Quest", "Decorate"] and since_input < IDLE_AFTER:
+		Save.play_time(delta)
 	if holding:
 		hold_time += delta
 		if hold_time > 2.0:
@@ -90,9 +105,26 @@ func _process(delta: float) -> void:
 func grown_ups() -> void:
 	var page := preload("res://scripts/grownups.gd").new()
 	page.closed.connect(home)
+	page.progress.connect(show_progress)
 	show_screen(page)
 
+func show_progress() -> void:
+	var page := preload("res://scripts/progress.gd").new()
+	page.closed.connect(grown_ups)
+	show_screen(page)
+
+func decorate() -> void:
+	if Save.time_is_up():
+		rest()
+		return
+	var page := preload("res://scripts/decorate.gd").new()
+	page.closed.connect(home)
+	show_screen(page, "home")
+
 func play(index: int) -> void:
+	if Save.time_is_up():
+		rest()
+		return
 	var page := preload("res://scripts/letters_world.gd").new()
 	page.stage_index = index
 	page.closed.connect(home)

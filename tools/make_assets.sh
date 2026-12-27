@@ -8,6 +8,7 @@ emoji() { # emoji <character> <file> [size]
   pango-view -q --font="Noto Color Emoji 200" --background=transparent --margin=0 --text="$1" -o "$2"
   mogrify -trim +repage -resize "${3:-384}x${3:-384}" "$2"
 }
+export KEEP=1 # never overwrite real art
 while read -r word char; do emoji "$char" "assets/words/$word.png" & done <<'W'
 ant 🐜
 pin 📌
@@ -36,10 +37,18 @@ log 🪵
 bug 🐛
 bag 👜
 bat 🦇
+ship 🚢
+fish 🐟
+duck 🦆
+sock 🧦
+king 🤴
+moth 🦋
+wing 🪽
+chick 🐤
+shell 🐚
 W
 wait
 emoji 🔊 assets/speaker.png 256
-export KEEP=1 # never overwrite real theme art or the icon
 emoji 🌟 assets/icon.png 256
 emoji 👸 themes/princess/hero_idle.png 512;  emoji 🏰 themes/princess/goal.png 512;  emoji 💎 themes/princess/reward.png 256
 emoji 🧑‍🚀 themes/astronaut/hero_idle.png 512; emoji 🪐 themes/astronaut/goal.png 512; emoji ⭐ themes/astronaut/reward.png 256
@@ -79,6 +88,11 @@ x ks
 y j@
 z z:
 q kw@
+sh S:
+th T:
+ch tS@
+ng N:
+nk Nk
 W
 for file in assets/words/*.png; do word=$(basename "$file" .png); say "word_$word" "$word" 125; done
 say say_find "Find the letter" 140
@@ -86,7 +100,13 @@ say say_press "Press the key" 140
 say say_type "Type the word" 140
 say say_listen "Listen, then type the word" 140
 say say_well_done "Well done! You did it!" 140
-for word in $(jq -r '.words | keys[]' themes/*/theme.json); do say "word_$word" "$word" 125; done
+for word in $(jq -r '(.words | keys[]), .decorations[].word' themes/*/theme.json); do say "word_$word" "$word" 125; done
+say say_choose "Choose something for the castle" 140
+for word in the i my of no put he you said your be are has a is on in an; do say "word_$word" "$word" 125; done
+say say_story "Read the story. What is the last word?" 140
+while IFS='|' read -r key text; do say "$key" "$text" 125; done < <(jq -r 'to_entries[] | .key as $k | .value | to_entries[] | "line_\($k)_\(.key)|\(.value)."' stories/stories.json)
+say say_write "Now write it with a pencil" 140
+say say_rest "That's all for today. See you tomorrow!" 140
 say say_friend "You found a new friend!" 140
 say say_shapes "These are all the same letter" 140
 

@@ -1,22 +1,39 @@
 class_name Content
 ## What there is to learn. Themes change how it looks, never what it teaches.
 
-## The order most UK schools introduce letter sounds.
 const LETTERS: Array[String] = ["s","a","t","p","i","n","m","d","g","o","c","k","e","u","r","h","b","f","l","j","v","w","x","y","z","q"]
 
-## Each set opens once every word in the one before has been typed correctly.
+## Schools teach letter sounds in different orders. This changes which keys arrive first and the order for recording.
+const ORDERS := {
+	"satpin": {"title": "s a t p i n", "letters": LETTERS},
+	"masdt": {"title": "m a s d t", "letters": ["m","a","s","d","t","i","n","p","g","o","c","k","u","b","f","e","l","h","r","j","v","y","w","z","x","q"]},
+}
+
+## Two letters, one sound. These join in once every single letter has been met.
+const PAIRS: Array[String] = ["sh", "th", "ch", "qu", "ng", "nk", "ck"]
+
+## Each set opens once every word in the one before has been typed correctly. The sets suit both letter orders.
 const WORD_SETS: Array = [
-	["ant", "pin", "pan", "tap", "cat", "dog"],
-	["map", "pig", "hat", "sun", "hen", "cup"],
-	["bed", "bus", "net", "egg", "nut", "pen"],
-	["fox", "box", "van", "web", "leg", "log", "bug", "bag", "bat"],
+	["ant", "pin", "pan", "tap", "map", "dog", "pig"],
+	["cat", "cup", "sun", "bus", "nut", "bag", "bug", "bat"],
+	["hat", "hen", "bed", "net", "pen", "egg", "leg", "log"],
+	["van", "web", "fox", "box"],
+	["ship", "fish", "duck", "sock", "king", "moth", "wing", "chick", "shell"],
 ]
+
+## Common words that can't be sounded out yet. One new one at a time, always spoken whole.
+const TRICKY: Array[String] = ["the", "I", "my", "of", "no", "put", "he", "you", "said", "your", "be", "are"]
+
+## Tiny stories, kept in their own file because they have their own licence. The last word of each line is for
+## typing. Everything else can be sounded out or is a tricky word.
+static var STORIES: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://stories/stories.json"))
 
 const STAGES: Array[Dictionary] = [
 	{"id": "know", "title": "Know the letters", "say": "say_find"},
 	{"id": "keys", "title": "Find the key", "say": "say_press"},
 	{"id": "see", "title": "Type what you see", "say": "say_type"},
 	{"id": "hear", "title": "Type what you hear", "say": "say_listen"},
+	{"id": "story", "title": "Finish the story", "say": "say_story"},
 ]
 
 const PHRASES := {
@@ -25,7 +42,11 @@ const PHRASES := {
 	"say_type": "Type the word",
 	"say_listen": "Listen, then type the word",
 	"say_well_done": "Well done! You did it!",
+	"say_story": "Read the story. What is the last word?",
+	"say_write": "Now write it with a pencil",
+	"say_rest": "That's all for today. See you tomorrow!",
 	"say_friend": "You found a new friend!",
+	"say_choose": "Choose something for the castle",
 	"say_shapes": "These are all the same letter",
 }
 
@@ -48,22 +69,80 @@ static func all_words() -> Array[String]:
 static func same_sound(one: String, two: String) -> bool:
 	return one != two and one in ["c", "k"] and two in ["c", "k"]
 
+## Splits a word into the parts that each make one sound: "shell" is sh, e, ll.
+static func parts_of(word: String) -> Array[String]:
+	var out: Array[String] = []
+	var i := 0
+	while i < word.length():
+		var two := word.substr(i, 2)
+		var joined := two.length() == 2 and (two in PAIRS or two[0] == two[1])
+		out.append(two if joined else word[i])
+		i += out[-1].length()
+	return out
+
+static func sound_key(part: String) -> String:
+	if part in ["ck", "qu"]:
+		return {"ck": "sound_k", "qu": "sound_q"}[part]
+	return "sound_" + (part if part in PAIRS else part[0])
+
+static func sounds_in(word: String) -> Array:
+	return parts_of(word).map(sound_key)
+
+## The sound that the letter at this place belongs to.
+static func sound_at(word: String, index: int) -> String:
+	var at := 0
+	for part in parts_of(word):
+		at += part.length()
+		if index < at:
+			return sound_key(part)
+	return ""
+
+## True when typing the letter at this place completes a sound.
+static func ends_sound(word: String, index: int) -> bool:
+	var at := 0
+	for part in parts_of(word):
+		at += part.length()
+		if index == at - 1:
+			return true
+	return false
+
+static func story_words() -> Array[String]:
+	var out: Array[String] = []
+	for lines in STORIES.values():
+		for line in lines:
+			for word in line.to_lower().split(" "):
+				if word not in out and word not in TRICKY and word not in all_words():
+					out.append(word)
+	return out
+
 static func voice_text(key: String) -> String:
 	if key.begins_with("sound_"):
 		return "The sound of  " + key.trim_prefix("sound_")
 	if key.begins_with("word_"):
 		return key.trim_prefix("word_")
+	if key.begins_with("line_"):
+		var bits := key.split("_")
+		return STORIES[bits[1]][int(bits[2])]
 	return PHRASES.get(key, key)
 
+## File names stay in small letters, so "I" is word_i.
+static func word_key(word: String) -> String:
+	return "word_" + word.to_lower()
+
 ## Everything a grown-up can record, most useful first.
-static func voice_keys(treasure: Array = []) -> Array[String]:
+static func voice_keys(theme_words: Array = [], order := "satpin") -> Array[String]:
 	var out: Array[String] = []
-	for letter in LETTERS:
+	for letter in ORDERS[order]["letters"]:
 		out.append("sound_" + letter)
-	for word in treasure:
-		out.append("word_" + word)
-	for word in all_words():
-		out.append("word_" + word)
+	for pair in PAIRS:
+		if sound_key(pair) not in out:
+			out.append(sound_key(pair))
+	for word in theme_words + all_words() + TRICKY + story_words():
+		if word_key(word) not in out:
+			out.append(word_key(word))
 	for phrase in PHRASES:
 		out.append(phrase)
+	for story in STORIES:
+		for i in STORIES[story].size():
+			out.append("line_%s_%d" % [story, i])
 	return out

@@ -1,0 +1,108 @@
+extends Control
+## For grown-ups: what she knows, what she mixes up, and a practice sheet to print.
+
+signal closed
+
+const KNOWN := Color("A8D08D")
+const LEARNING := Color("FBE3A1")
+const TRICKY := Color("F2A98F")
+const NEW := Color("E8E2D6")
+
+func _ready() -> void:
+	name = "Progress"
+	add_child(Ui.panel(Rect2(40, 16, 1200, 690)))
+	add_child(Ui.label("Progress", 40, Rect2(40, 20, 1200, 60)))
+	add_child(Ui.button("Back", 26, Rect2(1070, 28, 150, 54), func(): closed.emit(), Look.color("accent")))
+	add_child(Ui.button("Print a practice sheet", 24, Rect2(60, 28, 300, 54), print_sheet, Look.color("tile_1")))
+	grid("Knows the sound", "letters", Save.letters() + Content.PAIRS, 92)
+	grid("Finds the key", "keys", Save.letters(), 262)
+	var key := [["Knows it", KNOWN], ["Learning", LEARNING], ["Tricky at the moment", TRICKY], ["Not met yet", NEW]]
+	for i in key.size():
+		add_child(Ui.panel(Rect2(64 + i * 250, 430, 26, 26), key[i][1], 6))
+		var text := Ui.label(key[i][0], 20, Rect2(98 + i * 250, 424, 210, 38))
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		add_child(text)
+	paragraph("Mixed up most: " + mixups(), 470, 60)
+	paragraph("Words read: " + words("words_see"), 536, 76)
+	paragraph("Words spelt from sound: " + words("words_hear"), 616, 76)
+
+static func state(kind: String, item: String) -> Color:
+	var e := Save.entry(kind, item)
+	if e["right"] + e["wrong"] == 0:
+		return NEW
+	if e["streak"] == 0:
+		return TRICKY
+	return KNOWN if e["streak"] >= 3 else LEARNING
+
+func grid(title: String, kind: String, items: Array, top: float) -> void:
+	var heading := Ui.label(title, 24, Rect2(64, top, 600, 36))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_child(heading)
+	for i in items.size():
+		var spot := Rect2(64 + (i % 17) * 68, top + 38 + (i / 17) * 62, 62, 56)
+		add_child(Ui.panel(spot, state(kind, items[i]), 12))
+		add_child(Ui.label(items[i], 30, spot))
+
+func paragraph(text: String, top: float, height: float) -> void:
+	var node := Ui.label(text, 22, Rect2(64, top, 1152, height))
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	node.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.add_theme_constant_override("line_spacing", -6)
+	node.clip_text = true
+	add_child(node)
+
+static func mixups() -> String:
+	var all := []
+	for wanted in Save.data["mixups"]:
+		for chosen in Save.data["mixups"][wanted]:
+			all.append([int(Save.data["mixups"][wanted][chosen]), "%s for %s" % [chosen, wanted]])
+	all.sort_custom(func(a, b): return a[0] > b[0])
+	if all.is_empty():
+		return "nothing yet"
+	return ",   ".join(all.slice(0, 6).map(func(m): return "%s (%d)" % [m[1], m[0]]))
+
+static func words(kind: String) -> String:
+	var known: Array = Save.data[kind].keys().filter(func(word): return Save.entry(kind, word)["right"] > 0)
+	return "none yet" if known.is_empty() else "%d    %s" % [known.size(), ", ".join(known)]
+
+## Letters she finds hard first, then ones she is learning.
+static func sheet_letters() -> Array:
+	var all: Array = Save.letters().duplicate()
+	var rank := {TRICKY: 0, LEARNING: 1, KNOWN: 2, NEW: 3}
+	var order := {}
+	for i in all.size():
+		order[all[i]] = rank[state("letters", all[i])] * 100 + i
+	all.sort_custom(func(a, b): return order[a] < order[b])
+	return all.slice(0, 4)
+
+static func sheet_words() -> Array:
+	var pool: Array = Save.word_pool("words_see").filter(func(word): return word in Content.all_words())
+	return pool.slice(-4)
+
+## Makes a page and opens it in the web browser, where it can be printed. It is a file on this computer.
+static func write_sheet(folder: String) -> String:
+	DirAccess.make_dir_recursive_absolute(folder)
+	DirAccess.copy_absolute("res://fonts/Andika-R.ttf", folder + "/Andika-R.ttf")
+	Look.picture("hero_idle").get_image().save_png(folder + "/hero.png")
+	var rows := ""
+	for letter in sheet_letters():
+		rows += "<div class=row><b>%s</b>%s</div>" % [letter, ("<i>%s</i>" % letter).repeat(5)]
+	for word in sheet_words():
+		Look.word_picture(word).get_image().save_png("%s/%s.png" % [folder, word])
+		rows += "<div class=row><img src='%s.png'><b>%s</b><i>%s</i></div>" % [word, word, word]
+	var page := """<!DOCTYPE html><html lang=en-GB><meta charset=utf-8><title>Questling practice sheet</title><style>
+@font-face{font-family:Andika;src:url(Andika-R.ttf)} @page{size:A4;margin:12mm} *{box-sizing:border-box}
+body{font-family:Andika,sans-serif;color:#3b2a20;max-width:186mm;margin:auto} header{display:flex;align-items:center;gap:6mm}
+header img{height:30mm} h1{font-size:24pt;margin:0} p{margin:1mm 0 0}
+.row{height:29mm;display:flex;align-items:center;gap:9mm;font-size:44pt;line-height:29mm;overflow:hidden;break-inside:avoid;
+position:relative} .row::before{content:"";position:absolute;left:0;right:0;top:20.7mm;border-top:.4mm solid #8aa}
+.row img{height:17mm} b{font-weight:normal} i{font-style:normal;color:#c9c9c9}
+</style><header><img src=hero.png><div><h1>Time to write</h1><p>Trace the grey ones, then write your own on the line.</p></div></header>%s</html>""" % rows
+	var path := folder + "/practice-sheet.html"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(page)
+	return ProjectSettings.globalize_path(path)
+
+func print_sheet() -> void:
+	OS.shell_open(write_sheet("user://practice"))
