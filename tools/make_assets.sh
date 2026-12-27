@@ -102,7 +102,7 @@ say say_listen "Listen, then type the word" 140
 say say_well_done "Well done! You did it!" 140
 for word in $(jq -r '(.words | keys[]), .decorations[].word' themes/*/theme.json); do say "word_$word" "$word" 125; done
 say say_choose "Choose something for the castle" 140
-for word in the i my of no put he you said your be are has a is on in an; do say "word_$word" "$word" 125; done
+for word in the i my of no put he you said your be are $(jq -r '.[][]' stories/stories.json | tr 'A-Z ' 'a-z\n' | sort -u); do say "word_$word" "$word" 125; done
 say say_story "Read the story. What is the last word?" 140
 while IFS='|' read -r key text; do say "$key" "$text" 125; done < <(jq -r 'to_entries[] | .key as $k | .value | to_entries[] | "line_\($k)_\(.key)|\(.value)."' stories/stories.json)
 say say_write "Now write it with a pencil" 140

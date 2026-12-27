@@ -79,6 +79,7 @@ func _ready() -> void:
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
 	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
 	await walking()
+	await her_name()
 	await decorating()
 	await time_limit()
 	await pairs()
@@ -138,6 +139,7 @@ func content() -> void:
 		var sorted: Array = order["letters"].duplicate()
 		sorted.sort()
 		check(sorted.size() == 26 and "".join(sorted) == "abcdefghijklmnopqrstuvwxyz", "letter order %s has every letter once" % order["title"])
+	check(Content.voice_keys(Look.theme_words()).all(func(key): return ResourceLoader.exists("res://assets/audio/%s.wav" % key)), "everything that can be recorded has a computer voice until then")
 	for lines in Content.STORIES.values():
 		check(lines.size() == 6 and lines.all(func(text): return text.split(" ")[-1] in Content.all_words()), "a story has six lines that end in a word she can type")
 	check(Save.sound_pool().size() == 26, "two-letter sounds wait until the letters are met")
@@ -283,6 +285,21 @@ func walking() -> void:
 	world.hero.texture = Look.picture("hero_cheer")
 	eyes.blink()
 	check(world.hero.texture == Look.picture("hero_cheer"), "she does not blink while cheering")
+
+func her_name() -> void:
+	var kept: Dictionary = Save.data["words_see"].duplicate(true)
+	main.play(2)
+	await get_tree().process_frame
+	var world = main.screen
+	world.step = 4
+	world.last_tricky = "the"
+	world.ask()
+	check(world.target == "Wren" and world.prompt() == ["word_wren"], "Wren's name is spoken whole")
+	for letter in "wren":
+		await press(letter)
+	check(world.step == 5 and world.word_mistakes == 0, "small letter keys type her name")
+	Save.data["words_see"] = kept
+	Save.data["gems"] -= 1
 
 func decorating() -> void:
 	main.decorate()

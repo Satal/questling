@@ -27,6 +27,8 @@ and carries a satchel, not a weapon.
 | Belt | Brown leather belt with a small satchel |
 | Legs | Dark olive trousers, tall brown leather boots |
 
+Three of her friends have names in the stories, chosen because they can be sounded out: **Pip** the mouse, **Ted** the bear and **Zig** the dragon.
+
 | Colour | Hex |
 |---|---|
 | Outline | #3B2A20 |

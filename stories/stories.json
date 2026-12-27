@@ -1,4 +1,52 @@
 {
+	"hat": [
+		"Wren is up with the sun",
+		"No hat is on the bed",
+		"No hat is in the box",
+		"Wren can hop on the log",
+		"Then Wren ran back with the dog",
+		"Pip had a nap in the hat"
+	],
+	"leg": [
+		"A wet fox sat on the log",
+		"The fox has a bad leg",
+		"Wren ran back with a bag",
+		"Wren put his leg in a sock",
+		"Then Wren got him a big fish",
+		"The fox had a nap in the sun"
+	],
+	"egg": [
+		"Zig sat on a big egg",
+		"It is as hot as a pan",
+		"Zig and Wren sat in the sun",
+		"Tap tap tap",
+		"It has a leg and a wing",
+		"Zig has a chick"
+	],
+	"ship": [
+		"Wren and Ted are off in the sun",
+		"Wren has the map",
+		"Ted has a big red net",
+		"In the net is a sad fish",
+		"Ted let him hop off the ship",
+		"The fish got Ted a pink shell"
+	],
+	"sock": [
+		"The king is up in his bed",
+		"He has no sock on his leg",
+		"It is not in the box",
+		"It is not on the cat",
+		"Quack quack said the duck",
+		"The duck had it on as a hat"
+	],
+	"hush": [
+		"Wren put Pip in his bed",
+		"Hush hush said the hen",
+		"Buzz buzz said the bug",
+		"Hush hush said the cat",
+		"Bang bang bang on the pan",
+		"Pip is up but Wren is in the bed"
+	],
 	"fox": [
 		"The fox has a hat",
 		"The hat is on the bed",

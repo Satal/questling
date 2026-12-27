@@ -22,7 +22,7 @@ const WORD_SETS: Array = [
 ]
 
 ## Common words that can't be sounded out yet. One new one at a time, always spoken whole.
-const TRICKY: Array[String] = ["the", "I", "my", "of", "no", "put", "he", "you", "said", "your", "be", "are"]
+const TRICKY: Array[String] = ["the", "Wren", "I", "my", "of", "no", "put", "he", "you", "said", "your", "be", "are"]
 
 ## Tiny stories, kept in their own file because they have their own licence. The last word of each line is for
 ## typing. Everything else can be sounded out or is a tricky word.
