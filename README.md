@@ -129,7 +129,7 @@ If you build your own version, give it its own name and characters.
 Made with other people's work:
 
 - **Font:** Andika, SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
-- **Emoji pictures:** [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
+- **Emoji pictures:** used for buttons and the astronaut and dinosaur themes. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren pictures:** made with Google Gemini.
 - **Word pictures:** made with ChatGPT.

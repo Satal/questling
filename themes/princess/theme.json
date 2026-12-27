@@ -4,13 +4,13 @@
 	"words": {"princess": "hero_idle", "ring": "word_ring", "queen": "word_queen", "crown": "word_crown", "dress": "word_dress", "castle": "goal", "dragon": "friend_dragon", "unicorn": "friend_unicorn", "crystal": "reward"},
 	"friends": ["fox", "owl", "hedgehog", "dragon", "unicorn", "rabbit", "squirrel", "badger", "fawn", "duckling", "mouse", "bear"],
 	"decorations": [
-		{"word": "flag", "cost": 6, "sounds": true, "spot": [838, 400, 90, 180]},
-		{"word": "rose", "cost": 6, "sounds": false, "spot": [1160, 490, 110, 110]},
-		{"word": "lamp", "cost": 6, "sounds": true, "spot": [1085, 440, 70, 150]},
-		{"word": "pond", "cost": 6, "sounds": true, "spot": [985, 600, 270, 115]},
-		{"word": "kite", "cost": 12, "sounds": false, "spot": [850, 130, 120, 130]},
-		{"word": "tent", "cost": 12, "sounds": true, "spot": [1120, 560, 150, 140]},
-		{"word": "swing", "cost": 12, "sounds": true, "spot": [930, 450, 140, 140]},
-		{"word": "pony", "cost": 12, "sounds": false, "spot": [830, 560, 170, 160]}
+		{"word": "flag", "cost": 6, "sounds": true, "spot": [1030, 385, 82, 105]},
+		{"word": "rose", "cost": 6, "sounds": false, "spot": [955, 612, 112, 98]},
+		{"word": "lamp", "cost": 6, "sounds": true, "spot": [850, 430, 60, 155]},
+		{"word": "pond", "cost": 6, "sounds": true, "spot": [1068, 600, 208, 110]},
+		{"word": "kite", "cost": 12, "sounds": false, "spot": [695, 118, 110, 155]},
+		{"word": "tent", "cost": 12, "sounds": true, "spot": [960, 492, 152, 112]},
+		{"word": "swing", "cost": 12, "sounds": true, "spot": [1125, 452, 132, 133]},
+		{"word": "pony", "cost": 12, "sounds": false, "spot": [822, 582, 130, 134]}
 	]
 }
