@@ -33,7 +33,10 @@ func hop_when_clicked(title: String, picture: String, spot: Rect2) -> TextureRec
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	node.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed:
-			Ui.bounce(node, 1.3)
+			if picture.begins_with("friend_"):
+				Ui.jump(node, 1, Look.leap(title))
+			else:
+				Ui.bounce(node, 1.3)
 			Voice.effect("chime"))
 	add_child(node)
 	return node

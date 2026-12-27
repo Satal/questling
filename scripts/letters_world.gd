@@ -322,7 +322,7 @@ func finish() -> void:
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
 	add_child(met)
 	if friend:
-		Ui.hop(met)
+		Ui.jump(met, 3, Look.leap(friend))
 	else:
 		Ui.bounce(met, 1.2)
 	if scene:

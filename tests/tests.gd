@@ -135,6 +135,8 @@ func content() -> void:
 		for friend in Look.friends():
 			if not Look.has_picture("friend_" + friend):
 				missing.append(theme + "/friend_" + friend)
+			if theme == "princess" and Look.leap(friend) == null:
+				missing.append(theme + "/friend_" + friend + "_jump")
 	Look.use("princess")
 	check(missing.is_empty(), "every word, sound and theme picture exists %s" % [missing])
 	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
@@ -406,6 +408,15 @@ func decorating() -> void:
 	main.home()
 	await get_tree().process_frame
 	await shot("full_castle")
+	var pal := Ui.picture(Look.picture("friend_fox"), Rect2(100, 300, 94, 112))
+	main.add_child(pal)
+	Ui.jump(pal, 1, Look.leap("fox"))
+	await get_tree().create_timer(0.35).timeout
+	check(pal.position.y < 290, "a friend leaves the ground when it jumps")
+	Ui.jump(pal, 1, Look.leap("fox"))
+	await get_tree().create_timer(1.2).timeout
+	check(is_equal_approx(pal.position.y, 300) and pal.scale.is_equal_approx(Vector2.ONE) and pal.self_modulate.a == 1.0, "and lands where it started, even when tapped twice")
+	pal.queue_free()
 	var cloud: Control = main.sky.clouds[0]
 	var was := cloud.position.x
 	main.sky.drift(5.0)

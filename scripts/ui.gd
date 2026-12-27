@@ -102,9 +102,48 @@ static func glow(node: Control, place: Vector2) -> void:
 	tween.tween_property(halo, "modulate:a", 0.45, 1.8)
 	tween.tween_property(halo, "modulate:a", 1.0, 1.8)
 
-static func hop(node: Control, times := 3) -> void:
+## A real jump: crouch, spring up, hang, land with a squash. If there is a drawing of the leap, it shows while in the air.
+static func jump(node: TextureRect, times := 3, leap: Texture2D = null) -> void:
+	if node.has_meta("jumping"):
+		return # a second tap mid-air would leave the friend floating
+	node.set_meta("jumping", true)
+	# The picture is centred in its box, so find where the feet really are: everything squashes towards them.
+	var art := node.texture.get_size()
+	var fit := minf(node.size.x / art.x, node.size.y / art.y)
+	var drawn := art * fit
+	var feet := Vector2(node.size.x / 2, (node.size.y + drawn.y) / 2)
+	node.pivot_offset = feet
 	var ground := node.position.y
-	var tween := node.create_tween().set_trans(Tween.TRANS_QUAD)
+	var highest := minf(drawn.y * 0.42, maxf(ground + feet.y - drawn.y * 1.12, 20.0))
+	var air: TextureRect = null
+	if leap:
+		var size := leap.get_size() * fit
+		air = picture(leap, Rect2(Vector2(feet.x - size.x / 2, feet.y - size.y), size))
+		air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		air.visible = false
+		node.add_child(air)
+	var show_leap := func(up: bool):
+		if air:
+			air.visible = up
+			node.self_modulate.a = 0.0 if up else 1.0
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", Vector2(1.12, 0.82), 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	for i in times:
-		tween.tween_property(node, "position:y", ground - 46.0, 0.2).set_ease(Tween.EASE_OUT)
-		tween.tween_property(node, "position:y", ground, 0.2).set_ease(Tween.EASE_IN)
+		var height := highest * (1.0 if i == times - 1 else 0.6)
+		var rise := 0.3 if i == times - 1 else 0.23
+		var lean := 0.07 if i % 2 == 0 else -0.05
+		tween.tween_callback(show_leap.bind(true))
+		tween.tween_property(node, "position:y", ground - height, rise).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(node, "scale", Vector2(0.92, 1.1), rise * 0.4)
+		tween.parallel().tween_property(node, "scale", Vector2.ONE, rise * 0.6).set_delay(rise * 0.4)
+		tween.parallel().tween_property(node, "rotation", lean, rise)
+		tween.tween_property(node, "position:y", ground, rise * 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(node, "scale", Vector2(0.95, 1.07), rise * 0.9)
+		tween.parallel().tween_property(node, "rotation", 0.0, rise * 0.9)
+		tween.tween_callback(show_leap.bind(false))
+		tween.tween_property(node, "scale", Vector2(1.16, 0.8), 0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func():
+		if air:
+			air.queue_free()
+		node.remove_meta("jumping"))

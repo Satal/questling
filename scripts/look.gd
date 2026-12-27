@@ -68,6 +68,11 @@ func walk_frames() -> Array[Texture2D]:
 		out.append(picture("hero_walk"))
 	return out
 
+## A friend drawn mid-leap, `friend_fox_jump`, to the same scale as the standing picture. Optional.
+func leap(friend: String) -> Texture2D:
+	var key := "friend_%s_jump" % friend
+	return picture(key) if has_picture(key) else null
+
 func has_picture(key: String) -> bool:
 	return ResourceLoader.exists("res://themes/%s/%s.png" % [id, key])
 
