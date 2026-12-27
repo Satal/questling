@@ -55,8 +55,18 @@ godot --headless res://tests/tests.tscn
 
 ## Licences
 
-- Code: MIT, see [LICENSE](LICENSE).
-- `fonts/Andika-R.ttf`: SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
-- Princess Wren, her friends, castle, treasures and scenes: made with Google Gemini, covered by the MIT licence as far as that applies.
-- Emoji pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
-- Computer voice: made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
+Questling has two parts with different rules.
+
+**The code is open source.** You can use it, change it and build on it under the [GNU AGPL v3](LICENSE). If you share your version, or run it
+as a website, it must stay open source under the same licence, say that it was changed, and credit Questling. The exact credit terms are in [NOTICE](NOTICE).
+
+**Princess Wren is not.** The characters, pictures and stories are © Satal, all rights reserved. Play with them and share the unchanged game for free,
+but please don't sell them, put them in other projects or make merchandise. The details are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
+If you build your own version, give it its own name and characters.
+
+Made with other people's work:
+
+- **Font:** Andika, SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
+- **Emoji pictures:** [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
+- **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
+- **Princess Wren pictures:** made with Google Gemini.

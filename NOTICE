@@ -1,0 +1,21 @@
+Questling
+Copyright (C) 2026 Satal
+https://github.com/Satal/questling
+
+The code in this project is free software: you can redistribute it and/or modify it under the terms of
+version 3 of the GNU Affero General Public License, as published by the Free Software Foundation.
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for the full text.
+
+Additional terms, under section 7 of the GNU Affero General Public License version 3:
+
+1. Section 7(b). You must keep this NOTICE file with the code. Any version with a screen for its users must
+   show, somewhere they can easily find it, the words "Based on Questling by Satal" and the address
+   https://github.com/Satal/questling
+2. Section 7(c). You must not misrepresent where this code came from. Modified versions must be clearly
+   marked as different from the original.
+3. Section 7(e). No permission is given to use the names "Questling" or "Princess Wren" as the name or brand
+   of another product. You may use "Questling" to give the credit above.
+
+The characters, pictures and stories are not covered by that licence. See LICENSE-ASSETS.md.
+Fonts, emoji pictures and the computer voice belong to others. See the end of README.md.
