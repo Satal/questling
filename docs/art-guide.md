@@ -1,0 +1,73 @@
+# Questling art guide
+
+Every theme supplies the same list of pictures, so themes can be swapped without touching the game.
+The game code never mentions a princess: it asks the current theme for `hero_idle`, `goal` and so on.
+
+## Look
+
+- Illustrated storybook adventure cartoon. Clean dark brown outlines, soft cel shading, warm natural colours.
+- Friendly and bright enough for a four-year-old: open faces, clear shapes, nothing frightening.
+- Light from the upper left. No text, letters, numbers, logos or watermarks inside any picture.
+- Original characters only. Nothing resembling a character from an existing film, book, toy or game.
+
+## Character bible: Princess Wren
+
+A ten-year-old explorer princess. Brave, curious and kind. She solves problems by working things out,
+and carries a satchel, not a weapon.
+
+| Feature | Always |
+|---|---|
+| Build | About five heads tall, sturdy and active |
+| Skin | Fair, with light freckles across the nose |
+| Eyes | Bright blue |
+| Hair | Ginger, braided across the crown into one side plait |
+| Crown | Small pale blue crystal diadem |
+| Top | Forest green tunic with a gold edge, over a cream long-sleeved shirt |
+| Arms | Brown leather wrist guards |
+| Belt | Brown leather belt with a small satchel |
+| Legs | Dark olive trousers, tall brown leather boots |
+
+| Colour | Hex |
+|---|---|
+| Outline | #3B2A20 |
+| Hair | #B8572A |
+| Tunic | #5C7A3A |
+| Shirt | #E9DDBF |
+| Leather | #7A4A2B |
+| Crystal | #9ED3EE |
+| Gold | #E3B34C |
+| Sky | #CDE9F2 |
+| Meadow | #9CC77A |
+
+## Theme image list
+
+| File | Picture | Background |
+|---|---|---|
+| `hero_idle.png` | Standing, smiling, facing right | transparent |
+| `hero_walk.png` | Mid-stride, facing right | transparent |
+| `hero_cheer.png` | Both arms up, delighted | transparent |
+| `hero_think.png` | Finger on chin, wondering | transparent |
+| `background.png` | Bright woodland meadow, a path running left to right along the bottom third | full scene, 16:9 |
+| `goal.png` | The place the hero is heading for: a small friendly castle | transparent |
+| `reward.png` | What the hero collects: a pale blue crystal | transparent |
+
+Pictures that need transparency are generated on a flat #FF00FF magenta background and keyed out
+afterwards. Magenta, not green, because her tunic is green.
+
+## Prompts
+
+**Character bible sheet (always first, and approved before anything else)**
+
+> Using the attached cartoon drawing as the style and design starting point, create a character sheet for an
+> original storybook game character: a ten-year-old explorer princess. Fair skin with light freckles, bright blue
+> eyes, ginger hair braided across the crown into one side plait, small pale blue crystal diadem instead of the
+> headband, forest green tunic with a gold edge over a cream long-sleeved shirt, brown leather wrist guards, brown
+> belt with a small satchel, dark olive trousers, tall brown boots. No sword or weapon. Show the same character four
+> times, full body, evenly spaced in one row with clear gaps: standing and smiling, walking to the right, cheering
+> with both arms up, thinking with a finger on her chin. Clean dark brown outlines, soft cel shading. Flat solid
+> magenta #FF00FF background with no shadows on it. No text, labels, letters or watermarks. Landscape.
+
+**Every later picture**, in the same chat so the sheet stays in view
+
+> In exactly the same art style as the character sheet, draw only: [picture from the list].
+> [Flat solid magenta #FF00FF background / Full scene, no characters]. No text or letters.

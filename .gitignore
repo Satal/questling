@@ -1,0 +1,8 @@
+.godot/
+build/
+export_credentials.cfg
+*.tmp
+# Personal recordings and progress live in the user folder, never here. This is a second lock on the door.
+recordings/
+private/
+progress.json
