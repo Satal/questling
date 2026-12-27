@@ -133,4 +133,4 @@ Made with other people's work:
 - **Emoji pictures:** used for buttons and the astronaut and dinosaur themes. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren pictures:** made with Google Gemini.
-- **Word pictures:** made with ChatGPT.
+- **Word pictures and Wren's walk:** made with ChatGPT.

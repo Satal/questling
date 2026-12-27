@@ -276,7 +276,7 @@ func celebrate(words: Array) -> void:
 	Voice.say(["say_shapes"] if shapes else words)
 	var frames := Look.walk_frames()
 	var tween := create_tween()
-	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.9 if frames.size() == 1 else 1.2).set_trans(Tween.TRANS_SINE)
+	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.8).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(collect.bind(gems[step - 1]))
 	tween.tween_interval(2.4 if shapes else (2.8 if stage_index == 4 else 1.6 if words else 0.7))
 	tween.tween_callback(finish if step >= STEPS else ask)
