@@ -53,7 +53,6 @@ func _ready() -> void:
 	add_child(Ui.button("Home", 26, Rect2(20, 20, 120, 60), func(): closed.emit()))
 	if stage_index > 0:
 		keyboard = preload("res://scripts/keyboard_view.gd").new()
-		keyboard.position = Vector2(260, 506)
 		add_child(keyboard)
 	if stage_index == 4:
 		story = Save.next_story()

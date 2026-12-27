@@ -75,7 +75,6 @@ func choose(thing: Dictionary) -> void:
 	card.setup(thing["word"], Look.picture("deco_" + thing["word"]), true, thing["sounds"])
 	desk.add_child(card)
 	keyboard = preload("res://scripts/keyboard_view.gd").new()
-	keyboard.position = Vector2(260, 506)
 	desk.add_child(keyboard)
 	Voice.say(["say_type", "word_" + thing["word"], cue()])
 

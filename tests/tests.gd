@@ -79,6 +79,7 @@ func _ready() -> void:
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
 	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
 	await walking()
+	await layouts()
 	await patches()
 	await ring()
 	await her_name()
@@ -288,6 +289,28 @@ func walking() -> void:
 	world.hero.texture = Look.picture("hero_cheer")
 	eyes.blink()
 	check(world.hero.texture == Look.picture("hero_cheer"), "she does not blink while cheering")
+
+func layouts() -> void:
+	var script = load("res://scripts/keyboard_view.gd")
+	var silent := func(_place): return ""
+	check(script.chart("English (UK)", silent) == script.UK and script.chart("English (US)", silent) == script.US, "UK and US keyboards are recognised")
+	check(script.chart("Something else", silent) == script.US, "an unreadable layout still has every letter")
+	var french := func(place): return {KEY_Q: "a", KEY_A: "q", KEY_W: "z", KEY_Z: "w", KEY_SEMICOLON: "m", KEY_M: ","}.get(place, char(place).to_lower() if place < 128 else "")
+	var azerty: Array = script.chart("French", french)
+	check(azerty[1][0] == "a" and azerty[2][9] == "m", "other layouts put the letters where that keyboard has them")
+	for rows in [script.UK, script.US, azerty]:
+		var board = script.new(rows)
+		var caps: Array = board.keys.values() + board.others
+		var tidy := true
+		for i in caps.size():
+			tidy = tidy and Rect2(Vector2.ZERO, board.size).encloses(caps[i].get_rect())
+			for j in i:
+				tidy = tidy and not caps[i].get_rect().intersects(caps[j].get_rect())
+		check(board.keys.size() == 26 and tidy, "a full keyboard with %d keys, none overlapping" % caps.size())
+		if shots:
+			add_child(board)
+			await shot("board_%d" % caps.size())
+		board.free()
 
 func patches() -> void:
 	var board = load("res://scripts/keyboard_view.gd").new()

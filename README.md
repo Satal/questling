@@ -25,7 +25,10 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. Each quest opens the next, and ends with something to write on paper.
 
-![Typing the word ring, with part of the keyboard lit up as a hint](docs/screenshot-word.png)
+![Typing the word map, with part of the keyboard lit up as a hint](docs/screenshot-word.png)
+
+The on-screen keyboard shows every key, so it matches the real one, but only the letters stand out. It follows the layout your
+computer is set to: UK and US are drawn exactly, and others use whatever the computer reports.
 
 ## Get it running
 
