@@ -311,6 +311,17 @@ func decorating() -> void:
 	main.home()
 	await get_tree().process_frame
 	await shot("full_castle")
+	var cloud: Control = main.sky.clouds[0]
+	var was := cloud.position.x
+	main.sky.drift(5.0)
+	check(main.sky.visible and cloud.position.x > was, "clouds drift behind the castle")
+	main.sky.drift(400.0)
+	main.sky.drift(400.0)
+	check(cloud.position.x < main.size.x, "and come round again")
+	main.play(0)
+	check(not main.sky.visible, "no moving clouds during a quest")
+	main.home()
+	await get_tree().process_frame
 	Save.data = before
 
 func quest(index: int) -> void:

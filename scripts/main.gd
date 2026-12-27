@@ -3,6 +3,7 @@ extends Control
 
 const STAGE_SIZE := Vector2(1280, 720)
 var backdrop := TextureRect.new()
+var sky := preload("res://scripts/sky.gd").new()
 var stage := Control.new()
 var screen: Control
 var hold_time := 0.0
@@ -16,6 +17,7 @@ func _ready() -> void:
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
+	backdrop.add_child(sky)
 	stage.size = STAGE_SIZE
 	add_child(stage)
 	resized.connect(_centre)
@@ -39,6 +41,7 @@ func show_screen(next: Control, scene := "background") -> void:
 	screen = next
 	screen.size = STAGE_SIZE
 	backdrop.texture = Look.picture(scene)
+	sky.show_for(scene)
 	stage.add_child(screen)
 
 ## Once today's time is up. A quest in progress is always allowed to finish first.
