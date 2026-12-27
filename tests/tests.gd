@@ -49,7 +49,7 @@ func _ready() -> void:
 	get_tree().root.add_child(main)
 	await shot("home")
 	check(Save.unlocked(0) and not Save.unlocked(1), "only the first stage starts open")
-	Engine.time_scale = 1.0 if shots else 8.0
+	Engine.time_scale = 4.0 if shots else 8.0
 	for index in Content.STAGES.size():
 		await quest(index)
 	check(Save.data["stars"] == 4, "four quests earn four stars")

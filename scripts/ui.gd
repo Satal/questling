@@ -37,6 +37,7 @@ static func panel(rect: Rect2, fill := CREAM, radius := 28) -> Panel:
 static func picture(texture: Texture2D, rect: Rect2) -> TextureRect:
 	var node := TextureRect.new()
 	node.texture = texture
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	node.position = rect.position

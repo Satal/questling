@@ -44,6 +44,7 @@ func home() -> void:
 	page.add_child(Ui.label("Questling", 72, Rect2(390, 24, 500, 110)))
 	page.add_child(Ui.picture(Look.picture("hero_idle"), Rect2(40, 330, 260, 370)))
 	page.add_child(Ui.picture(Look.picture("goal"), Rect2(1000, 350, 250, 290)))
+	page.add_child(Ui.panel(Rect2(1060, 24, 180, 100)))
 	page.add_child(Ui.picture(Look.picture("reward"), Rect2(1070, 34, 80, 80)))
 	page.add_child(Ui.label(str(int(Save.data["stars"])), 52, Rect2(1150, 34, 90, 80)))
 	for i in Content.STAGES.size():

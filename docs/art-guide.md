@@ -52,7 +52,9 @@ and carries a satchel, not a weapon.
 | `reward.png` | What the hero collects: a pale blue crystal | transparent |
 
 Pictures that need transparency are generated on a flat #FF00FF magenta background and keyed out
-afterwards. Magenta, not green, because her tunic is green.
+afterwards with `tools/key.sh in.png out.png`. Magenta, not green, because her tunic is green.
+
+The approved sheet is [character-bible-wren.png](character-bible-wren.png). The four hero poses are cut straight from it.
 
 ## Prompts
 

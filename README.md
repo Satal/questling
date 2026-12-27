@@ -53,5 +53,6 @@ godot --headless res://tests/tests.tscn
 
 - Code: MIT, see [LICENSE](LICENSE).
 - `fonts/Andika-R.ttf`: SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
+- Princess Wren, her castle, crystal and meadow: made with Google Gemini, covered by the MIT licence as far as that applies.
 - Emoji pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - Computer voice: made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).

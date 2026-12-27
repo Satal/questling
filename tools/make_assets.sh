@@ -39,8 +39,8 @@ bat 🦇
 W
 wait
 emoji 🔊 assets/speaker.png 256
+export KEEP=1 # never overwrite real theme art or the icon
 emoji 🌟 assets/icon.png 256
-export KEEP=1 # never overwrite real theme art
 emoji 👸 themes/princess/hero_idle.png 512;  emoji 🏰 themes/princess/goal.png 512;  emoji 💎 themes/princess/reward.png 256
 emoji 🧑‍🚀 themes/astronaut/hero_idle.png 512; emoji 🪐 themes/astronaut/goal.png 512; emoji ⭐ themes/astronaut/reward.png 256
 emoji 🦕 themes/dinosaur/hero_idle.png 512; emoji 🌋 themes/dinosaur/goal.png 512; emoji 🥚 themes/dinosaur/reward.png 256
