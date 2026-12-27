@@ -132,3 +132,4 @@ Made with other people's work:
 - **Emoji pictures:** [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren pictures:** made with Google Gemini.
+- **Word pictures:** made with ChatGPT.

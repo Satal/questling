@@ -7,7 +7,7 @@ Copyright © 2026 Satal. All rights reserved, except as set out below.
 - Princess Wren, her friends and her world, including their names, looks and descriptions
 - Everything in `themes/princess/`, except pictures that are Noto Emoji, which some new friends and decorations use for now
 - Everything in `stories/`, and the spoken story lines in `assets/audio/line_*.wav`
-- Pictures in `assets/words/` that are not Noto Emoji
+- The word pictures in `assets/words/`
 - `assets/icon.png`, and the pictures and character descriptions in `docs/`
 
 It does not cover the code, which is under the [GNU AGPL v3](LICENSE), or the fonts, emoji pictures and computer voice, which
