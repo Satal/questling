@@ -2,6 +2,7 @@
 	"title": "Astronaut",
 	"colors": {"accent": "#FFD35C", "tile_0": "#B9C7F2", "tile_1": "#F2C6B9", "tile_2": "#C9F0E4", "tile_3": "#E3D2F7"},
 	"words": {"astronaut": "hero_idle", "moon": "word_moon", "star": "reward", "rocket": "word_rocket", "planet": "goal"},
+	"sounded": ["rocket"],
 	"friends": [],
 	"decorations": []
 }

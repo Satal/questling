@@ -31,6 +31,10 @@ func color(key: String) -> Color:
 func treasure_words() -> Array:
 	return info.get("words", {}).keys()
 
+## Treasure words that can be sounded out like any other, such as "ring".
+func sounds_out(word: String) -> bool:
+	return word in info.get("sounded", [])
+
 ## Things to add to the castle: the word to type, its price in crystals, and where it goes.
 func decorations() -> Array:
 	return info.get("decorations", [])

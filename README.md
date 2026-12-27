@@ -25,7 +25,7 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. Each quest opens the next, and ends with something to write on paper.
 
-![Typing the word princess](docs/screenshot-word.png)
+![Typing the word ring, with part of the keyboard lit up as a hint](docs/screenshot-word.png)
 
 ## Get it running
 
@@ -94,7 +94,7 @@ Copy a folder in `themes/`, change `theme.json`, and swap the pictures.
 - **Needed:** `hero_idle.png`, `goal.png`, `reward.png`, `background.png`.
 - **Optional:** `hero_walk`, `hero_walk_1` onwards (a walking loop), `hero_cheer`, `hero_think`, `home` (a home screen with the castle already in it), and
   `background_0` to `background_3` (one scene per quest).
-- **In `theme.json`:** `words` lists treasure words and the picture for each. `friends` needs a `friend_<name>.png` for each entry.
+- **In `theme.json`:** `words` lists treasure words and the picture for each. `sounded` lists the treasure words that can be sounded out. `friends` needs a `friend_<name>.png` for each entry.
   `decorations` needs a `deco_<word>.png`, a price, a place on the 1280 x 720 screen, and `sounds: true` only if every letter makes its usual sound.
   Add `"flies": true` to make one bob in the sky, or `"glow": [0.7, 0.3]` for a soft light at that place in the picture.
   `friends` and `decorations` can be empty.

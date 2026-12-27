@@ -4,8 +4,7 @@ extends Control
 
 signal closed
 
-const HINT_AFTER_WRONG := 2
-const HINT_AFTER_SECONDS := 9.0
+const HINT_AFTER_SECONDS := 5.0
 
 var castle: Control
 var shelf := Control.new()
@@ -14,7 +13,6 @@ var card: Control
 var keyboard: Control
 var item := {}
 var typed := 0
-var mistakes := 0
 var waited := 0.0
 
 func _ready() -> void:
@@ -71,7 +69,6 @@ func choose(thing: Dictionary) -> void:
 		return
 	item = thing
 	typed = 0
-	mistakes = 0
 	waited = 0.0
 	empty(shelf)
 	card = preload("res://scripts/word_card.gd").new()
@@ -80,7 +77,10 @@ func choose(thing: Dictionary) -> void:
 	keyboard = preload("res://scripts/keyboard_view.gd").new()
 	keyboard.position = Vector2(260, 506)
 	desk.add_child(keyboard)
-	Voice.say(["say_type", "word_" + thing["word"]])
+	Voice.say(["say_type", "word_" + thing["word"], cue()])
+
+func cue() -> String:
+	return Content.cue(item["word"], typed, item["sounds"])
 
 func wanted() -> String:
 	return item["word"][typed]
@@ -95,18 +95,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	keyboard.flash(letter)
 	waited = 0.0
 	if letter != wanted():
-		mistakes += 1
-		if mistakes >= HINT_AFTER_WRONG:
-			keyboard.hint(wanted())
+		keyboard.narrow(wanted())
 		Voice.effect("soft")
-		Voice.say([Content.sound_at(item["word"], typed)] if item["sounds"] else ["word_" + item["word"]])
+		Voice.say([cue()])
 		return
 	card.fill(typed)
 	keyboard.clear()
 	typed += 1
-	mistakes = 0
 	if typed < card.word.length():
-		Voice.say([Content.sound_at(item["word"], typed - 1)] if item["sounds"] and Content.ends_sound(item["word"], typed - 1) else [])
+		Voice.say([cue()])
 	else:
 		place()
 
@@ -120,10 +117,10 @@ func place() -> void:
 	Voice.say(["word_" + done["word"]])
 
 func _process(delta: float) -> void:
-	if item.is_empty():
+	if item.is_empty() or keyboard.level == keyboard.EXACT:
 		return
 	waited += delta
 	if waited > HINT_AFTER_SECONDS:
 		waited = 0.0
-		keyboard.hint(wanted())
-		Voice.say(["word_" + item["word"]])
+		keyboard.narrow(wanted())
+		Voice.say([cue()])

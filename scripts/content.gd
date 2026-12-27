@@ -97,14 +97,10 @@ static func sound_at(word: String, index: int) -> String:
 			return sound_key(part)
 	return ""
 
-## True when typing the letter at this place completes a sound.
-static func ends_sound(word: String, index: int) -> bool:
-	var at := 0
-	for part in parts_of(word):
-		at += part.length()
-		if index == at - 1:
-			return true
-	return false
+## What to say when the letter at this place is the next to type: its sound, or its name in words like "said"
+## where the letters don't make their usual sounds.
+static func cue(word: String, index: int, sounded: bool) -> String:
+	return sound_at(word, index) if sounded else "name_" + word[index].to_lower()
 
 static func story_words() -> Array[String]:
 	var out: Array[String] = []
@@ -118,6 +114,8 @@ static func story_words() -> Array[String]:
 static func voice_text(key: String) -> String:
 	if key.begins_with("sound_"):
 		return "The sound of  " + key.trim_prefix("sound_")
+	if key.begins_with("name_"):
+		return "The name of  " + key.trim_prefix("name_")
 	if key.begins_with("word_"):
 		return key.trim_prefix("word_")
 	if key.begins_with("line_"):
@@ -142,6 +140,8 @@ static func voice_keys(theme_words: Array = [], order := "satpin") -> Array[Stri
 			out.append(word_key(word))
 	for phrase in PHRASES:
 		out.append(phrase)
+	for letter in LETTERS:
+		out.append("name_" + letter)
 	for story in STORIES:
 		for i in STORIES[story].size():
 			out.append("line_%s_%d" % [story, i])

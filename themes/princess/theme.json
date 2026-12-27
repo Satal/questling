@@ -2,6 +2,7 @@
 	"title": "Princess Wren",
 	"colors": {"accent": "#9ED3EE", "tile_0": "#F6C9D8", "tile_1": "#CFE6B4", "tile_2": "#FBE3A1", "tile_3": "#D9CDF2"},
 	"words": {"princess": "hero_idle", "ring": "word_ring", "queen": "word_queen", "crown": "word_crown", "dress": "word_dress", "castle": "goal", "dragon": "friend_dragon", "unicorn": "friend_unicorn", "crystal": "reward"},
+	"sounded": ["ring", "dress"],
 	"friends": ["fox", "owl", "hedgehog", "dragon", "unicorn", "rabbit", "squirrel", "badger", "fawn", "duckling", "mouse", "bear"],
 	"decorations": [
 		{"word": "flag", "cost": 6, "sounds": true, "spot": [1030, 385, 82, 105]},

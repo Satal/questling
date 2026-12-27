@@ -79,6 +79,8 @@ func _ready() -> void:
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
 	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
 	await walking()
+	await patches()
+	await ring()
 	await her_name()
 	story_pictures()
 	await decorating()
@@ -287,6 +289,52 @@ func walking() -> void:
 	eyes.blink()
 	check(world.hero.texture == Look.picture("hero_cheer"), "she does not blink while cheering")
 
+func patches() -> void:
+	var board = load("res://scripts/keyboard_view.gd").new()
+	add_child(board)
+	var fair := true
+	for letter in Content.LETTERS:
+		for i in 10:
+			board.clear()
+			board.narrow(letter)
+			var wide: Array = board.lit.duplicate()
+			board.narrow(letter)
+			var small: Array = board.lit.duplicate()
+			board.narrow(letter)
+			fair = fair and letter in small and small.size() > 2 and small.size() < wide.size() and small.all(func(key): return key in wide) and board.lit == [letter]
+	check(fair, "for every key the lit patch shrinks around it, then only the key is left")
+	board.free()
+
+func ring() -> void:
+	var kept: Dictionary = Save.data.duplicate(true)
+	main.play(2)
+	await get_tree().process_frame
+	var world = main.screen
+	Save.data["words_see"] = {}
+	for word in Look.treasure_words():
+		Save.data["words_see"][word] = {"right": 9, "wrong": 0, "streak": 9}
+	world.step = 2
+	for i in 500:
+		world.ask()
+		if world.target == "ring":
+			break
+	check(world.target == "ring" and world.prompt() == ["sound_r", "sound_i", "sound_ng"], "ring is sounded out")
+	check(Voice.last_played == "sound_r", "and starts with its first sound")
+	await shot("ring_before")
+	for letter in "rin":
+		await press(letter)
+	check(not world.card.picture.visible, "ring shows no picture before it is finished")
+	check(Voice.last_played == "sound_ng", "the next sound is spoken after each letter")
+	world.waited = 5.1
+	await get_tree().process_frame
+	check(world.keyboard.level == 1 and "g" in world.keyboard.lit, "waiting lights a wide patch")
+	await shot("ring_waiting")
+	await press("g")
+	check(world.card.picture.visible, "then the ring appears")
+	await shot("ring_after")
+	main.home()
+	Save.data = kept
+
 func story_pictures() -> void:
 	for story in Content.STORIES:
 		if "Wren" in " ".join(Content.STORIES[story]) or story == "sock":
@@ -361,19 +409,30 @@ func quest(index: int) -> void:
 	await press(bad)
 	check(world.step == 0, title + ": a wrong key does not move on")
 	await press(bad)
-	check(world.helped, title + ": help appears after two wrong keys")
-	await shot(title + "_help")
+	if world.keyboard:
+		var small: Array = world.keyboard.lit.duplicate()
+		check(world.wanted() in small and small.size() > 1 and not world.helped, title + ": two wrong keys light a small patch (%d keys)" % small.size())
+		await shot(title + "_help")
+		await press(bad)
+		check(world.keyboard.lit == [world.wanted()], title + ": a third lights only the right key")
+	check(world.helped, title + ": help appears after wrong keys")
+	await shot(title + "_help_last")
 	while world.step < world.STEPS:
 		var before: int = world.step
 		if index == 2 and world.step in [2, world.STEPS - 1]:
 			check(world.target in Look.treasure_words(), "see: step %d is a treasure word (%s)" % [world.step + 1, world.target])
+			check(not world.card.picture.visible, "see: a treasure word keeps its picture for the end")
 			await shot("treasure_%d" % world.step)
 		if index >= 2:
 			if index == 2 and world.step == 4:
 				check(world.target == "the" and world.prompt() == ["word_the"], "see: a tricky word is spoken whole")
 				await shot("tricky")
-			for letter in world.target.to_lower():
-				await press(letter)
+			for i in world.target.length():
+				await press(world.target[i].to_lower())
+				if i < world.target.length() - 1 and Voice.last_played != Content.cue(world.target, i + 1, not world.told_whole()):
+					check(false, title + ": the next letter of %s is spoken" % world.target)
+			if index == 2:
+				check(world.card.picture.visible, "see: the picture arrives once %s is typed" % world.target)
 		else:
 			await press(world.target)
 		if world.step == before:

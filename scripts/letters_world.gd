@@ -6,8 +6,9 @@ signal closed
 signal again(stage_index: int)
 
 const STEPS := 6
-const HINT_AFTER_WRONG := 2
+const HINT_AFTER_WRONG := 2 # for choosing a letter; on the keyboard, help starts at once and grows
 const HINT_AFTER_SECONDS := 9.0
+const KEY_HINT_SECONDS := 5.0
 
 var stage_index := 0
 var step := 0
@@ -81,7 +82,11 @@ func ask() -> void:
 	var intro: Array = [Content.STAGES[stage_index]["say"]] if step == 0 else []
 	# Sounding out is shown for the first two words of a quest, then she tries it herself.
 	var quiet := (stage_index == 2 and not told_whole() and step >= 2) or stage_index == 4
-	Voice.say(intro if quiet else intro + prompt())
+	if quiet:
+		# Then only the first sound, to start her off. A story waits for her to read it.
+		Voice.say(intro + ([] if stage_index == 4 else [cue()]))
+	else:
+		Voice.say(intro + prompt())
 
 func prompt() -> Array:
 	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
@@ -140,8 +145,8 @@ func ask_word() -> void:
 		target = Save.pick(kind, Save.word_pool(kind), target)
 	card = preload("res://scripts/word_card.gd").new()
 	card.setup(target, Look.picture("hero_cheer") if target in Content.TRICKY else Look.word_picture(target), seen, not told_whole())
-	# The picture is the reward for reading the word, not a clue for guessing it.
-	card.picture.visible = target in Look.treasure_words() and seen
+	# The picture is always the reward for finishing the word, never a clue for guessing it.
+	card.picture.visible = false
 	task.add_child(card)
 	listen = add_listen_button(Rect2(card.left + card.wide + 15, 110, 100, 100) if seen else Rect2(card.left + 55, 95, 130, 130))
 
@@ -169,7 +174,11 @@ func word_kind() -> String:
 
 ## In words like "princess" and "said" the letters don't make their usual sounds, so only the whole word is spoken.
 func told_whole() -> bool:
-	return target in Look.treasure_words() or target in Content.TRICKY
+	return (target in Look.treasure_words() and not Look.sounds_out(target)) or target in Content.TRICKY
+
+## The next letter to type, spoken.
+func cue() -> String:
+	return Content.cue(target, typed, not told_whole())
 
 func wanted() -> String:
 	return target[typed].to_lower() if stage_index >= 2 else target
@@ -225,28 +234,28 @@ func wrong(letter: String) -> void:
 		Save.mix_up(target, letter)
 	if letter in cards:
 		cards[letter].disabled = true
-	if mistakes >= HINT_AFTER_WRONG:
+	if keyboard or mistakes >= HINT_AFTER_WRONG:
 		help()
 	Voice.effect("soft")
-	Voice.say([Content.sound_at(target, typed)] if stage_index in [2, 4] and not told_whole() else prompt())
+	Voice.say([cue()] if stage_index >= 2 else prompt())
 
 func help() -> void:
-	helped = true
 	if keyboard:
-		keyboard.hint(wanted())
-		if stage_index >= 3:
-			card.slots[typed].text = wanted()
+		if keyboard.narrow(wanted()):
+			helped = true
+			if stage_index >= 3:
+				card.slots[typed].text = wanted()
 	elif target in cards:
+		helped = true
 		Ui.bounce(cards[target], 1.25)
 
 func right_in_word() -> void:
 	card.fill(typed)
-	var sound: Array = [] if told_whole() or not Content.ends_sound(target, typed) else [Content.sound_at(target, typed)]
 	typed += 1
 	mistakes = 0
 	keyboard.clear()
 	if typed < target.length():
-		Voice.say(sound)
+		Voice.say([cue()])
 		return
 	Save.record(word_kind(), target, word_mistakes == 0 and not helped)
 	card.picture.visible = true
@@ -254,9 +263,9 @@ func right_in_word() -> void:
 	Ui.bounce(card.picture, 1.3)
 	if stage_index == 4:
 		line.text = Content.STORIES[story][step] + "."
-		celebrate(sound + [line_key()])
+		celebrate([line_key()])
 	else:
-		celebrate(sound + [Content.word_key(target)])
+		celebrate([Content.word_key(target)])
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:
@@ -336,11 +345,11 @@ func finish() -> void:
 	add_child(Ui.button("Next" if more else "Home", 40, Rect2(680, 560, 300, 110), onwards, Look.color("tile_1")))
 
 func _process(delta: float) -> void:
-	if busy or helped or finished:
+	if busy or finished or (keyboard.level == keyboard.EXACT if keyboard else helped):
 		return
 	waited += delta
-	if waited > HINT_AFTER_SECONDS:
+	if waited > (KEY_HINT_SECONDS if keyboard and (typed > 0 or keyboard.level > 0) else HINT_AFTER_SECONDS):
 		waited = 0.0
 		if stage_index > 0:
 			help()
-		Voice.say([Content.sound_at(target, typed)] if stage_index == 4 else prompt())
+		Voice.say([cue()] if stage_index >= 2 else prompt())

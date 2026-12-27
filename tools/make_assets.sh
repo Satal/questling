@@ -94,6 +94,7 @@ ch tS@
 ng N:
 nk Nk
 W
+for letter in {a..z}; do say "name_$letter" "${letter^^}" 110; done
 for file in assets/words/*.png; do word=$(basename "$file" .png); say "word_$word" "$word" 125; done
 say say_find "Find the letter" 140
 say say_press "Press the key" 140

@@ -15,14 +15,14 @@ Sources were last read in December 2026. Corrections are welcome: please open an
 
 | What we know | What Questling does about it |
 |---|---|
-| Schools in England teach reading through phonics: children say the sounds of the letters, then blend them into a word. [1] | Letters are sounds first. Simple words are sounded out as they are typed, and the whole word is spoken at the end. |
-| Children should not have to guess words from pictures. [1] | In "Type what you see", the picture only appears once a simple word has been typed. |
+| Schools in England teach reading through phonics: children say the sounds of the letters, then blend them into a word. [1] | Letters are sounds first. As each letter is typed, the next sound is spoken, and the whole word comes at the end. |
+| Children should not have to guess words from pictures. [1] | In "Type what you see", the picture only appears once the word has been typed. |
 | Words for practice should use only letters the child has been taught. [1] | The first word sets use only the first letters taught. Each set opens after the one before. |
 | Children read best from sentences made of sounds and words they already know. [1] | "Finish the story" uses only short words that can be sounded out, plus a few tricky ones. |
 | Handwriting helps children recognise letters and learn spelling patterns more than typing does. [2] Two small kindergarten studies found typing no better than a pencil on any measure, and the pencil better on some. [3] [4] | Every quest ends with a word or letter to write on paper, and there are practice sheets to print. |
 | England's guidance puts formal typing lessons in Years 5 and 6. Before that, getting used to a keyboard is enough. [2] | There is no finger drill, no speed score and no timer. Touch typing is a later step, not a goal for now. |
 | Rewards can crowd out learning when they become the point of an app. [5] Their effect on motivation wears off. [1] | There are no streaks, leaderboards, adverts or prizes to buy with money. Crystals are spent by typing another word. This is a compromise, and we will change it if children start chasing crystals. |
-| Feedback about the answer itself helps. [5] | A wrong key repeats the sound, then lights up the right key. There is no buzzer and no way to lose. |
+| Feedback about the answer itself helps. [5] | A wrong key or a long wait repeats the sound and lights a patch of the on-screen keyboard. The patch shrinks each time until only the right key is left. There is no buzzer and no way to lose. |
 | Learning is stronger when words come back after a gap. Studies with preschoolers show this for new words, though we found none on letter sounds. [6] | Letters and words that were hard come back more often, and known ones still turn up now and then. |
 | For ages 2 to 5, UK advice is no more than one hour of screens a day in total, together with an adult where possible, and none at mealtimes or in the hour before bed. [7] | A daily time limit is built in, set to 30 minutes to begin with. It never cuts a quest short. |
 
@@ -39,14 +39,14 @@ Sounds Revised does. *m a s d t* follows the Set 1 order in Read Write Inc. [11]
 Questling is not connected with, or approved by, either programme. If in doubt, ask the school.
 
 **Two letters, one sound.** sh, th, ch, qu, ng, nk and ck join in, one at a time, after all the single letters. Both letters share
-one line on the screen, and their sound is spoken once both are typed.
+one line on the screen, and their sound is spoken for each of them.
 
-**Tricky words.** Words like "the" and "said" cannot be sounded out yet, so they are spoken whole. One new one arrives at a time.
+**Tricky words.** Words like "the" and "said" cannot be sounded out yet, so they are spoken whole, then spelt with letter names. One new one arrives at a time.
 
-**Sounds, not names.** Say the short, clean sound: "sss", not "ess" or "suh". Ask the school how they say each one.
+**Sounds, not names.** Say the short, clean sound: "sss", not "ess" or "suh". Names are only used to spell words that cannot be sounded out. Ask the school how they say each one.
 
 **Treasure words.** Words like "princess" are there because children love them. Most cannot be sounded out yet, so the game
-says the whole word and does not pretend that the letters make their usual sounds.
+says the whole word and spells it with letter names. The few that can be sounded out, such as "ring", are.
 
 **Not covered yet.** Vowel sounds written with two or three letters (ai, ee, igh), capital letters on their own,
 and which finger goes where.
