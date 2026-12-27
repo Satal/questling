@@ -45,6 +45,8 @@ and carries a satchel, not a weapon.
 |---|---|---|
 | `hero_idle.png` | Standing, smiling, facing right | transparent |
 | `hero_walk.png` | Mid-stride, facing right | transparent |
+| `hero_walk_1.png` onwards | Optional. One full walking loop, two steps, usually six pictures. All the same size, with her head in the same place | transparent |
+| `hero_blink.png` | Optional. Exactly `hero_idle` with her eyes closed | transparent |
 | `hero_cheer.png` | Both arms up, delighted | transparent |
 | `hero_think.png` | Finger on chin, wondering | transparent |
 | `background.png` | Bright woodland meadow, a path running left to right along the bottom third | full scene, 16:9 |

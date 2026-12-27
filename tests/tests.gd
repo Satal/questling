@@ -78,6 +78,7 @@ func _ready() -> void:
 	check(Save.friends_met("princess").size() == 5, "each quest brings a new friend home")
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
 	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
+	await walking()
 	await decorating()
 	await time_limit()
 	await pairs()
@@ -259,6 +260,29 @@ func progress() -> void:
 	await get_tree().process_frame
 	check(main.screen.name == "Progress", "the progress page opens")
 	await shot("progress")
+
+func walking() -> void:
+	main.play(0)
+	await get_tree().process_frame
+	var world = main.screen
+	var frames := Look.walk_frames()
+	var seen := {}
+	for i in 60:
+		world.walk(1.0 + i / 60.0, frames)
+		seen[world.hero.texture] = true
+	check(seen.size() == frames.size(), "every walking picture is used in one step along the path (%d)" % frames.size())
+	check(frames.all(func(f): return f.get_size() == frames[0].get_size()), "the walking pictures are all the same size")
+	world.walk(2.0, frames)
+	check(is_equal_approx(world.hero.position.x, 340.0), "she stops beside the crystal")
+	var eyes = world.hero.get_children()[0]
+	world.hero.texture = Look.picture("hero_idle")
+	eyes.blink()
+	check(world.hero.texture == Look.picture("hero_blink"), "she blinks")
+	eyes.blink()
+	check(world.hero.texture == Look.picture("hero_idle"), "and opens her eyes again")
+	world.hero.texture = Look.picture("hero_cheer")
+	eyes.blink()
+	check(world.hero.texture == Look.picture("hero_cheer"), "she does not blink while cheering")
 
 func decorating() -> void:
 	main.decorate()

@@ -8,7 +8,11 @@ func _ready() -> void:
 	for item in Look.decorations():
 		if item["word"] in Save.placed(Look.id):
 			add_decoration(item)
-	add_child(Ui.picture(Look.picture("hero_idle"), Rect2(640, 400, 200, 300)))
+	var hero := Ui.picture(Look.picture("hero_idle"), Rect2(640, 400, 200, 300))
+	hero.name = "Hero"
+	hero.add_child(preload("res://scripts/blink.gd").new())
+	add_child(hero)
+	Ui.breathe(hero)
 	var met: Array = Save.friends_met(Look.id)
 	for i in met.size():
 		var row := i / 6
@@ -16,7 +20,12 @@ func _ready() -> void:
 
 func add_decoration(item: Dictionary) -> TextureRect:
 	var spot: Array = item["spot"]
-	return hop_when_clicked(item["word"], "deco_" + item["word"], Rect2(spot[0], spot[1], spot[2], spot[3]))
+	var node := hop_when_clicked(item["word"], "deco_" + item["word"], Rect2(spot[0], spot[1], spot[2], spot[3]))
+	if item.get("flies", false):
+		Ui.fly(node)
+	if item.has("glow"):
+		Ui.glow(node, Vector2(item["glow"][0], item["glow"][1]))
+	return node
 
 func hop_when_clicked(title: String, picture: String, spot: Rect2) -> TextureRect:
 	var node := Ui.picture(Look.picture(picture), spot)

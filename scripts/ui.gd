@@ -68,3 +68,43 @@ static func bounce(node: Control, amount := 1.15) -> void:
 	var tween := node.create_tween()
 	tween.tween_property(node, "scale", Vector2.ONE * amount, 0.1)
 	tween.tween_property(node, "scale", Vector2.ONE, 0.15)
+
+## Gentle movement for the home screen and celebrations. Nothing here is used beside a question, where it would distract.
+static func breathe(node: Control) -> void:
+	node.pivot_offset = Vector2(node.size.x / 2, node.size.y)
+	var tween := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(node, "scale", Vector2(0.995, 1.012), 1.6)
+	tween.tween_property(node, "scale", Vector2.ONE, 1.6)
+
+static func fly(node: Control) -> void:
+	node.pivot_offset = node.size / 2
+	var home := node.position
+	var tween := node.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	for move in [[Vector2(7, -9), 0.05], [Vector2(-5, 4), -0.05]]:
+		tween.tween_property(node, "position", home + move[0], 2.2)
+		tween.parallel().tween_property(node, "rotation", move[1], 2.2)
+
+## A soft light around one place in a picture, given as parts of its width and height.
+static func glow(node: Control, place: Vector2) -> void:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 0.85, 0.4, 0.75))
+	fade.set_color(1, Color(1.0, 0.85, 0.4, 0.0))
+	var light := GradientTexture2D.new()
+	light.gradient = fade
+	light.fill = GradientTexture2D.FILL_RADIAL
+	light.fill_from = Vector2(0.5, 0.5)
+	light.fill_to = Vector2(1.0, 0.5)
+	var width := node.size.y * 0.6
+	var halo := picture(light, Rect2(node.size * place - Vector2.ONE * width / 2, Vector2.ONE * width))
+	halo.name = "Glow"
+	node.add_child(halo)
+	var tween := halo.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(halo, "modulate:a", 0.45, 1.8)
+	tween.tween_property(halo, "modulate:a", 1.0, 1.8)
+
+static func hop(node: Control, times := 3) -> void:
+	var ground := node.position.y
+	var tween := node.create_tween().set_trans(Tween.TRANS_QUAD)
+	for i in times:
+		tween.tween_property(node, "position:y", ground - 46.0, 0.2).set_ease(Tween.EASE_OUT)
+		tween.tween_property(node, "position:y", ground, 0.2).set_ease(Tween.EASE_IN)

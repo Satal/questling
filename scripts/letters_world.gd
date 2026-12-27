@@ -47,6 +47,7 @@ func _ready() -> void:
 		add_child(gem)
 		gems.append(gem)
 	hero = Ui.picture(Look.picture("hero_idle"), Rect2(20, 312, 150, 190))
+	hero.add_child(preload("res://scripts/blink.gd").new())
 	add_child(hero)
 	add_child(Ui.button("Home", 26, Rect2(20, 20, 120, 60), func(): closed.emit()))
 	if stage_index > 0:
@@ -273,12 +274,17 @@ func celebrate(words: Array) -> void:
 	Voice.effect("chime")
 	var shapes := stage_index == 0 and target == "a"
 	Voice.say(["say_shapes"] if shapes else words)
-	hero.texture = Look.picture("hero_walk")
+	var frames := Look.walk_frames()
 	var tween := create_tween()
-	tween.tween_property(hero, "position:x", 20.0 + step * 160.0, 0.9).set_trans(Tween.TRANS_SINE)
+	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.9 if frames.size() == 1 else 1.2).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(collect.bind(gems[step - 1]))
 	tween.tween_interval(2.4 if shapes else (2.8 if stage_index == 4 else 1.6 if words else 0.7))
 	tween.tween_callback(finish if step >= STEPS else ask)
+
+## `place` counts crystals along the path. Her legs follow the ground she covers, so her feet never slide.
+func walk(place: float, frames: Array[Texture2D]) -> void:
+	hero.position.x = 20.0 + place * 160.0
+	hero.texture = frames[int(fposmod(place, 1.0) * frames.size()) % frames.size()]
 
 func collect(gem: TextureRect) -> void:
 	hero.texture = Look.picture("hero_cheer")
@@ -306,7 +312,10 @@ func finish() -> void:
 	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(740, 150, 350, 370))
 	add_child(met)
-	Ui.bounce(met, 1.2)
+	if friend:
+		Ui.hop(met)
+	else:
+		Ui.bounce(met, 1.2)
 	add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
 	# Writing by hand teaches letters better than typing does, so every quest ends with a pencil.
 	add_child(Ui.panel(Rect2(545, 250, 190, 230)))

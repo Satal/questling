@@ -55,6 +55,15 @@ func picture(key: String) -> Texture2D:
 			return load(file)
 	return null
 
+## The pictures of one full walking loop, `hero_walk_1` onwards, or just `hero_walk` if a theme has no loop.
+func walk_frames() -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	while has_picture("hero_walk_%d" % (out.size() + 1)):
+		out.append(picture("hero_walk_%d" % (out.size() + 1)))
+	if out.is_empty():
+		out.append(picture("hero_walk"))
+	return out
+
 func has_picture(key: String) -> bool:
 	return ResourceLoader.exists("res://themes/%s/%s.png" % [id, key])
 

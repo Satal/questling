@@ -6,9 +6,9 @@
 	"decorations": [
 		{"word": "flag", "cost": 6, "sounds": true, "spot": [1030, 385, 82, 105]},
 		{"word": "rose", "cost": 6, "sounds": false, "spot": [955, 612, 112, 98]},
-		{"word": "lamp", "cost": 6, "sounds": true, "spot": [850, 430, 60, 155]},
+		{"word": "lamp", "glow": [0.74, 0.34], "cost": 6, "sounds": true, "spot": [850, 430, 60, 155]},
 		{"word": "pond", "cost": 6, "sounds": true, "spot": [1068, 600, 208, 110]},
-		{"word": "kite", "cost": 12, "sounds": false, "spot": [695, 118, 110, 155]},
+		{"word": "kite", "flies": true, "cost": 12, "sounds": false, "spot": [695, 118, 110, 155]},
 		{"word": "tent", "cost": 12, "sounds": true, "spot": [960, 492, 152, 112]},
 		{"word": "swing", "cost": 12, "sounds": true, "spot": [1125, 452, 132, 133]},
 		{"word": "pony", "cost": 12, "sounds": false, "spot": [822, 582, 130, 134]}
