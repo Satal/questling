@@ -20,7 +20,7 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 | 2 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
 | 3 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
 | 4 | **Type what you hear** | Hear a word and spell it from its sounds |
-| 5 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line |
+| 5 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
 
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. Each quest opens the next, and ends with something to write on paper.
@@ -134,3 +134,4 @@ Made with other people's work:
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren pictures:** made with Google Gemini.
 - **Word pictures and Wren's walk:** made with ChatGPT.
+- **Story pictures:** made with Manus.

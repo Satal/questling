@@ -310,20 +310,27 @@ func finish() -> void:
 	keyboard = null
 	Voice.effect("fanfare")
 	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
-	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(740, 150, 350, 370))
+	var scene := Look.story_picture(story)
+	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
 	add_child(met)
 	if friend:
 		Ui.hop(met)
 	else:
 		Ui.bounce(met, 1.2)
-	add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
+	if scene:
+		# The picture comes after the reading, never before, so she can't guess the words from it.
+		add_child(Ui.panel(Rect2(60, 26, 684, 518)))
+		add_child(Ui.picture(scene, Rect2(72, 38, 660, 494)))
+	else:
+		add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
+		var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
+		add_child(gem)
+		Ui.bounce(gem, 1.6)
 	# Writing by hand teaches letters better than typing does, so every quest ends with a pencil.
-	add_child(Ui.panel(Rect2(545, 250, 190, 230)))
-	add_child(Ui.label("✏️", 60, Rect2(545, 256, 190, 90)))
-	add_child(Ui.label(target, 80 if target.length() < 4 else int(300.0 / target.length()), Rect2(545, 340, 190, 130)))
-	var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
-	add_child(gem)
-	Ui.bounce(gem, 1.6)
+	var paper := Vector2(895, 328) if scene else Vector2(545, 250)
+	add_child(Ui.panel(Rect2(paper, Vector2(190, 216))))
+	add_child(Ui.label("✏️", 60, Rect2(paper + Vector2(0, 2), Vector2(190, 90))))
+	add_child(Ui.label(target, 80 if target.length() < 4 else int(300.0 / target.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
 	var more := stage_index + 1 < Content.STAGES.size()
 	add_child(Ui.button("Again", 40, Rect2(300, 560, 300, 110), func(): again.emit(stage_index), Look.color("tile_0")))
 	add_child(Ui.button("Next" if more else "Home", 40, Rect2(680, 560, 300, 110), onwards, Look.color("tile_1")))

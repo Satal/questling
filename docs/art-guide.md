@@ -62,6 +62,8 @@ Three of her friends have names in the stories, chosen because they can be sound
 | `deco_*.png` | Things to put in the castle garden: flag, rose, lamp, pond, kite, tent, swing, pony | transparent |
 | `word_*.png` | Treasure word pictures: crown, queen, dress, ring | transparent |
 
+A story can have a picture, shown once it has been read: `stories/<name>.jpg`, a full scene, 4:3.
+
 The word pictures in `assets/words/` are shared by every theme: one clear, everyday object each, on a transparent background.
 
 Pictures that need transparency are generated on a flat #FF00FF magenta background and keyed out

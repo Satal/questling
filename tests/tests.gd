@@ -80,6 +80,7 @@ func _ready() -> void:
 	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
 	await walking()
 	await her_name()
+	story_pictures()
 	await decorating()
 	await time_limit()
 	await pairs()
@@ -285,6 +286,12 @@ func walking() -> void:
 	world.hero.texture = Look.picture("hero_cheer")
 	eyes.blink()
 	check(world.hero.texture == Look.picture("hero_cheer"), "she does not blink while cheering")
+
+func story_pictures() -> void:
+	for story in Content.STORIES:
+		if "Wren" in " ".join(Content.STORIES[story]) or story == "sock":
+			check(Look.story_picture(story) != null, "the story '%s' has a picture" % story)
+	check(Look.story_picture("") == null and Look.story_picture("pig") == null, "other quests and stories do without one")
 
 func her_name() -> void:
 	var kept: Dictionary = Save.data["words_see"].duplicate(true)

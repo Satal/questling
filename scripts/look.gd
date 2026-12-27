@@ -67,6 +67,11 @@ func walk_frames() -> Array[Texture2D]:
 func has_picture(key: String) -> bool:
 	return ResourceLoader.exists("res://themes/%s/%s.png" % [id, key])
 
+## A picture to enjoy once a story has been read, if it has one.
+func story_picture(story: String) -> Texture2D:
+	var file := "res://stories/%s.jpg" % story
+	return load(file) if story and ResourceLoader.exists(file) else null
+
 func word_picture(word: String) -> Texture2D:
 	if word in treasure_words():
 		return picture(info["words"][word])
