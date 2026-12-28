@@ -18,6 +18,7 @@ const WORD_SETS: Array = [
 	["cat", "cup", "sun", "bus", "nut", "bag", "bug", "bat"],
 	["hat", "hen", "bed", "net", "pen", "egg", "leg", "log"],
 	["van", "web", "fox", "box"],
+	["jam", "jet", "mug", "mop", "fan", "zip", "bin", "rug"],
 	["ship", "fish", "duck", "sock", "king", "moth", "wing", "chick", "shell"],
 ]
 
@@ -28,13 +29,32 @@ const TRICKY: Array[String] = ["the", "Wren", "I", "my", "of", "no", "put", "he"
 ## typing. Everything else can be sounded out or is a tricky word.
 static var STORIES: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://stories/stories.json"))
 
+## A quest's place in this list is how saved progress knows it, so new ones go at the end. ORDER is what she sees.
 const STAGES: Array[Dictionary] = [
 	{"id": "know", "title": "Know the letters", "say": "say_find"},
 	{"id": "keys", "title": "Find the key", "say": "say_press"},
 	{"id": "see", "title": "Type what you see", "say": "say_type"},
 	{"id": "hear", "title": "Type what you hear", "say": "say_listen"},
 	{"id": "story", "title": "Finish the story", "say": "say_story"},
+	{"id": "capital", "title": "Big letters", "say": "say_capital"},
+	{"id": "first", "title": "First sounds", "say": "say_first"},
+	{"id": "missing", "title": "Missing letter", "say": "say_missing"},
+	{"id": "read", "title": "Read and find", "say": "say_read"},
 ]
+const KNOW := 0
+const KEYS := 1
+const SEE := 2
+const HEAR := 3
+const STORY := 4
+const CAPITAL := 5
+const FIRST := 6
+const MISSING := 7
+const READ := 8
+
+## Easiest first: letters, then sounds inside words, then whole words, then sentences.
+const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, KEYS, MISSING, SEE, READ, HEAR, STORY]
+## The quest to finish before each one opens. The new ones branch off, so nobody's open quests ever close.
+const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, KEYS: KNOW, MISSING: KEYS, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR}
 
 const PHRASES := {
 	"say_find": "Find the letter",
@@ -48,6 +68,10 @@ const PHRASES := {
 	"say_friend": "You found a new friend!",
 	"say_choose": "Choose something for the castle",
 	"say_shapes": "These are all the same letter",
+	"say_capital": "Find the big letter",
+	"say_first": "What sound does it start with?",
+	"say_missing": "Which letter is missing?",
+	"say_read": "Read the word. Then find the picture.",
 }
 
 ## Letters children often mix up, offered as wrong answers so telling them apart gets practised.
@@ -68,6 +92,12 @@ static func all_words() -> Array[String]:
 ## These can't be told apart by ear, so they are never offered against each other.
 static func same_sound(one: String, two: String) -> bool:
 	return one != two and one in ["c", "k"] and two in ["c", "k"]
+
+## Pictures a child could fairly call by the other's name, so they are never offered together.
+const ALIKE: Array = [["mug", "cup"], ["ant", "bug"], ["hen", "chick"], ["net", "web"]]
+
+static func look_alike(one: String, two: String) -> bool:
+	return ALIKE.any(func(pair): return one in pair and two in pair)
 
 ## Splits a word into the parts that each make one sound: "shell" is sh, e, ll.
 static func parts_of(word: String) -> Array[String]:

@@ -54,6 +54,16 @@ func damaged_save() -> void:
 	forget_saves()
 	Save.reload()
 	check(int(Save.data["stars"]) == 0, "no save at all starts fresh")
+	var old := Save.defaults()
+	old["rounds"] = [2, 2, 1, 1, 0]
+	for key in ["capitals", "first", "missing", "read"]:
+		old.erase(key)
+	Save.data = old
+	Save.store()
+	Save.reload()
+	check(Content.ORDER.all(func(stage): return Save.unlocked(stage)) and Save.data["read"] == {}, "a save from before the new quests keeps every quest open")
+	forget_saves()
+	Save.reload()
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -74,10 +84,10 @@ func _ready() -> void:
 	Engine.time_scale = 4.0 if shots else 8.0
 	for index in Content.STAGES.size():
 		await quest(index)
-	check(Save.data["stars"] == 5, "five quests earn five stars")
-	check(Save.friends_met("princess").size() == 5, "each quest brings a new friend home")
+	check(int(Save.data["stars"]) == Content.STAGES.size(), "every quest earns a star")
+	check(Save.friends_met("princess").size() == Content.STAGES.size(), "each quest brings a new friend home")
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
-	check(int(Save.data["gems"]) == 30, "every right answer earns a crystal")
+	check(int(Save.data["gems"]) == Content.STAGES.size() * 6, "every right answer earns a crystal")
 	await walking()
 	await layouts()
 	await patches()
@@ -90,11 +100,11 @@ func _ready() -> void:
 	await progress()
 	main.home()
 	await press("2")
-	check(main.screen.name.begins_with("Quest") and main.screen.stage_index == 1, "the 2 key opens quest 2")
+	check(main.screen.name.begins_with("Quest") and main.screen.stage_index == Content.ORDER[1], "the 2 key opens the second quest")
 	check(Save.unlocked(3), "finishing a stage opens the next")
 	var saved: Dictionary = Save.data.duplicate(true)
 	Save.reload()
-	check(JSON.stringify(saved) == JSON.stringify(Save.data) or int(Save.data["stars"]) == 5, "progress survives a restart")
+	check(JSON.stringify(saved) == JSON.stringify(Save.data) or int(Save.data["stars"]) == Content.STAGES.size(), "progress survives a restart")
 	for theme in Look.available():
 		Look.use(theme)
 		main.home()
@@ -139,6 +149,11 @@ func content() -> void:
 				missing.append(theme + "/friend_" + friend + "_jump")
 	Look.use("princess")
 	check(missing.is_empty(), "every word, sound and theme picture exists %s" % [missing])
+	var World := preload("res://scripts/letters_world.gd")
+	check(World.gap_in("cat", 0) == 0 and World.gap_in("cat", 1) == 2 and World.gap_in("cat", 2) == 1, "the gap can be first, last or middle")
+	check(World.gap_in("duck", 1) == 1 and World.gap_in("shell", 0) == 2, "letters that share a sound are never left out")
+	check(Content.all_words().all(func(word): return [0, 1, 2].all(func(kind): return World.gap_in(word, kind) >= 0)), "every word has a letter to leave out")
+	check(Content.ORDER.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
 	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
 	check(Content.sounds_in("shell") == ["sound_sh", "sound_e", "sound_l"] and Content.sounds_in("duck")[-1] == "sound_k", "two letters can make one sound")
 	for order in Content.ORDERS.values():
@@ -388,12 +403,12 @@ func decorating() -> void:
 	await shot("decorate")
 	page.choose(Look.decorations()[0])
 	await press("z")
-	check(int(Save.data["gems"]) == 30, "crystals are not spent until the word is typed")
+	check(int(Save.data["gems"]) == Content.STAGES.size() * 6, "crystals are not spent until the word is typed")
 	await press("f")
 	await shot("decorate_typing")
 	for letter in "lag":
 		await press(letter)
-	check(Save.placed("princess") == ["flag"] and int(Save.data["gems"]) == 24, "typing the word buys it")
+	check(Save.placed("princess") == ["flag"] and int(Save.data["gems"]) == Content.STAGES.size() * 6 - 6, "typing the word buys it")
 	page.choose(Look.decorations()[0])
 	check(page.item.is_empty(), "nothing can be bought twice")
 	Save.data["gems"] = 5
@@ -411,10 +426,9 @@ func decorating() -> void:
 	var pal := Ui.picture(Look.picture("friend_fox"), Rect2(100, 300, 94, 112))
 	main.add_child(pal)
 	Ui.jump(pal, 1, Look.leap("fox"))
-	await get_tree().create_timer(0.35).timeout
-	check(pal.position.y < 290, "a friend leaves the ground when it jumps")
+	check(await wait_until(func(): return pal.position.y < 290), "a friend leaves the ground when it jumps")
 	Ui.jump(pal, 1, Look.leap("fox"))
-	await get_tree().create_timer(1.2).timeout
+	await wait_until(func(): return not pal.has_meta("jumping"))
 	check(is_equal_approx(pal.position.y, 300) and pal.scale.is_equal_approx(Vector2.ONE) and pal.self_modulate.a == 1.0, "and lands where it started, even when tapped twice")
 	pal.queue_free()
 	var cloud: Control = main.sky.clouds[0]
@@ -436,13 +450,25 @@ func quest(index: int) -> void:
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
 	await shot(title)
+	if index == Content.READ:
+		check(world.prompt().all(func(key): return key.begins_with("sound_")), "read: the word is sounded out, never told")
+		check(world.cards.size() == 3 and world.cards.has(world.target), "read: three pictures, one of them right")
+	if index == Content.MISSING:
+		check(world.card.slots[world.gap].text == "" and not world.card.picture.visible, "missing: one letter is left out")
 	if index == 2:
 		check(not world.card.picture.visible and world.prompt()[0].begins_with("sound_"), "see: the picture and the word are not given away")
 	# A wrong key must not move her on, and a second one brings help.
 	var bad := "z" if world.wanted() != "z" else "x"
-	await press(bad)
-	check(world.step == 0, title + ": a wrong key does not move on")
-	await press(bad)
+	if index == Content.READ:
+		# Here the choices are numbered pictures.
+		for i in world.cards.size():
+			if world.cards.keys()[i] != world.target:
+				await press(str(i + 1))
+	else:
+		await press(bad)
+		check(world.step == 0, title + ": a wrong key does not move on")
+		await press(bad)
+	check(world.step == 0, title + ": wrong answers do not move on")
 	if world.keyboard:
 		var small: Array = world.keyboard.lit.duplicate()
 		check(world.wanted() in small and small.size() > 1 and not world.helped, title + ": two wrong keys light a small patch (%d keys)" % small.size())
@@ -457,7 +483,12 @@ func quest(index: int) -> void:
 			check(world.target in Look.treasure_words(), "see: step %d is a treasure word (%s)" % [world.step + 1, world.target])
 			check(not world.card.picture.visible, "see: a treasure word keeps its picture for the end")
 			await shot("treasure_%d" % world.step)
-		if index >= 2:
+		if index == Content.READ:
+			await press(str(world.cards.keys().find(world.target) + 1))
+		elif index in world.PICKING and index != Content.KNOW:
+			for letter in world.target:
+				await press(letter)
+		elif index in world.SPELLING:
 			if index == 2 and world.step == 4:
 				check(world.target == "the" and world.prompt() == ["word_the"], "see: a tricky word is spoken whole")
 				await shot("tricky")
@@ -479,6 +510,6 @@ func quest(index: int) -> void:
 			return
 	check(await wait_until(func(): return int(Save.data["rounds"][index]) == 1), title + ": the quest can be finished")
 	await shot(title + "_done")
-	if index < 4:
+	if index != Content.STORY:
 		await press(" ")
-		check(main.screen.stage_index == index + 1, title + ": space carries on to the next quest")
+		check(main.screen.stage_index == Content.ORDER[Content.ORDER.find(index) + 1] or not Save.unlocked(Content.ORDER[Content.ORDER.find(index) + 1]), title + ": space carries on to the next quest")

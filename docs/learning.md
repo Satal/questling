@@ -48,8 +48,12 @@ one line on the screen, and their sound is spoken for each of them.
 **Treasure words.** Words like "princess" are there because children love them. Most cannot be sounded out yet, so the game
 says the whole word and spells it with letter names. The few that can be sounded out, such as "ring", are.
 
-**Not covered yet.** Vowel sounds written with two or three letters (ai, ee, igh), capital letters on their own,
-and which finger goes where.
+**Not covered yet.** Vowel sounds written with two or three letters (ai, ee, igh), and which finger goes where.
+
+**Small steps between letters and words.** Knowing the letter sounds and spelling a whole word are a long way apart, so there are
+quests in between. *Big letters* matches small letters with their capitals. *First sounds* asks which sound a spoken word starts with.
+*Missing letter* leaves one letter out of a spoken word: the first, then the last, then the middle. *Read and find* gives a word to read
+and three pictures to choose from. The game sounds the word out if asked, but doesn't say it until the picture is found.
 
 ## What goes well alongside it
 

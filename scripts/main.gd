@@ -68,14 +68,15 @@ func home() -> void:
 	page.add_child(Ui.panel(Rect2(645, 20, 160, 96)))
 	page.add_child(Ui.picture(Look.picture("reward"), Rect2(652, 34, 68, 68)))
 	page.add_child(Ui.label(str(int(Save.data["gems"])), 46, Rect2(715, 30, 84, 76)))
-	for i in Content.STAGES.size():
+	for place in Content.ORDER.size():
+		var i := Content.ORDER[place]
 		var open: bool = Save.unlocked(i)
-		var spot := Rect2(40 + (i % 2) * 300, 130 + (i / 2) * 156, 580 if i == 4 else 280, 88 if i == 4 else 146)
-		var tile := Ui.button("", 30, spot, play.bind(i), Look.color("tile_%d" % i if i < 4 else "accent"))
+		var spot := Rect2(40 + (place % 3) * 197, 130 + (place / 3) * 134, 186, 124)
+		var tile := Ui.button("", 30, spot, play.bind(i), Look.color(["tile_0", "tile_1", "tile_2", "tile_3", "accent"][place % 5]))
 		tile.name = "Stage%d" % i
 		tile.disabled = not open
-		var number := Ui.label(str(i + 1) if open else "🔒", 56 if i == 4 else 64, Rect2(20, 0, 80, 88) if i == 4 else Rect2(0, 2, 280, 92))
-		var caption := Ui.label(Content.STAGES[i]["title"], 27, Rect2(100, 0, 440, 88) if i == 4 else Rect2(0, 92, 280, 46))
+		var number := Ui.label(str(place + 1) if open else "🔒", 56, Rect2(0, 0, 186, 80))
+		var caption := Ui.label(Content.STAGES[i]["title"], 20, Rect2(0, 78, 186, 38))
 		tile.add_child(number)
 		tile.add_child(caption)
 		if not open:
@@ -138,9 +139,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		if event.keycode == KEY_ESCAPE:
 			home()
-		elif screen.name == "Home" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Content.STAGES.size():
-			if Save.unlocked(event.unicode - KEY_1):
-				play(event.unicode - KEY_1)
+		elif screen.name == "Home" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Content.ORDER.size():
+			if Save.unlocked(Content.ORDER[event.unicode - KEY_1]):
+				play(Content.ORDER[event.unicode - KEY_1])
 		elif event.keycode == KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)

@@ -17,13 +17,17 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 | | Quest | What happens |
 |---|---|---|
 | 1 | **Know the letters** | Hear a sound, pick the letter |
-| 2 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
-| 3 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
-| 4 | **Type what you hear** | Hear a word and spell it from its sounds |
-| 5 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
+| 2 | **Big letters** | See a small letter, pick its capital |
+| 3 | **First sounds** | See and hear a word, such as *dog*, and pick the sound it starts with |
+| 4 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
+| 5 | **Missing letter** | Hear a word and type the one letter that is missing |
+| 6 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
+| 7 | **Read and find** | Read a word, then pick its picture from three |
+| 8 | **Type what you hear** | Hear a word and spell it from its sounds |
+| 9 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
 
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
-place them. Each quest opens the next, and ends with something to write on paper.
+place them. Finishing quests opens new ones, and each ends with something to write on paper.
 
 ![Typing the word map, with part of the keyboard lit up as a hint](docs/screenshot-word.png)
 
@@ -79,7 +83,8 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 
 | Key | Does |
 |---|---|
-| 1 to 5 | Start a quest from the home screen |
+| 1 to 9 | Start a quest from the home screen |
+| 1 to 3 | Choose a picture in *Read and find* |
 | Space | Carry on after finishing a quest |
 | Escape | Back to the home screen |
 | F11 | Full screen on or off |
@@ -96,7 +101,7 @@ Copy a folder in `themes/`, change `theme.json`, and swap the pictures.
 
 - **Needed:** `hero_idle.png`, `goal.png`, `reward.png`, `background.png`.
 - **Optional:** `hero_walk`, `hero_walk_1` onwards (a walking loop), `hero_cheer`, `hero_think`, `home` (a home screen with the castle already in it), and
-  `background_0` to `background_3` (one scene per quest).
+  `background_0` to `background_8` (a scene for each quest).
 - **In `theme.json`:** `words` lists treasure words and the picture for each. `sounded` lists the treasure words that can be sounded out. `friends` needs a `friend_<name>.png` for each entry.
   `decorations` needs a `deco_<word>.png`, a price, a place on the 1280 x 720 screen, and `sounds: true` only if every letter makes its usual sound.
   Add `"flies": true` to make one bob in the sky, or `"glow": [0.7, 0.3]` for a soft light at that place in the picture.
@@ -136,5 +141,5 @@ Made with other people's work:
 - **Emoji pictures:** used for buttons and the dinosaur theme. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren and astronaut pictures:** made with Google Gemini.
-- **Word pictures and Wren's walk:** made with ChatGPT.
+- **Word pictures and Wren's walk:** made with ChatGPT, and some word pictures with Google Gemini.
 - **Story pictures:** made with Manus.

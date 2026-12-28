@@ -46,6 +46,14 @@ moth 🦋
 wing 🪽
 chick 🐤
 shell 🐚
+jam 🍓
+jet ✈️
+mug ☕
+mop 🧹
+fan 🪭
+zip 🤐
+bin 🗑️
+rug 🟫
 W
 wait
 emoji 🔊 assets/speaker.png 256
@@ -110,6 +118,10 @@ say say_write "Now write it with a pencil" 140
 say say_rest "That's all for today. See you tomorrow!" 140
 say say_friend "You found a new friend!" 140
 say say_shapes "These are all the same letter" 140
+say say_capital "Find the big letter" 140
+say say_first "What sound does it start with?" 140
+say say_missing "Which letter is missing?" 140
+say say_read "Read the word. Then find the picture." 140
 
 # Soft, low sounds only: nothing sudden or loud.
 tone() { ffmpeg -v error -y -f lavfi -i "aevalsrc='$2':d=$3:s=44100" -af "afade=t=in:d=0.02,afade=t=out:st=$(awk "BEGIN{print $3-0.3}"):d=0.3" "assets/audio/$1.wav"; }

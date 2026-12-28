@@ -73,7 +73,7 @@ His first friend is a red panda cub in a white spacesuit with leaf green panels.
 | `home.png` | Optional. The home screen, with a large castle filling the right side and open space on the left | full scene, 16:9 |
 | `home_front.png` | Optional. `home.png` with the sky cut away, so clouds can drift behind the castle. Then `home.png` needs a clear sky | transparent sky, same size |
 | `cloud_1.png`, `cloud_2.png` | Needed with `home_front.png`. A large and a small cloud | transparent |
-| `background_1.png` to `background_3.png` | Optional. A scene for each later quest: stream, crystal cave, castle garden | full scene, 16:9 |
+| `background_1.png` to `background_8.png` | Optional. A scene for each quest: stream (1), crystal cave (2), castle garden (3), seaside (5). Any without one uses `background.png` | full scene, 16:9 |
 | `friend_*.png` | Friends to meet: fox, owl, hedgehog, dragon, unicorn, rabbit, squirrel, badger, fawn, duckling, mouse, bear | transparent |
 | `friend_*_jump.png` | The same friend in mid-leap, drawn to the same scale | transparent |
 | `deco_*.png` | Things to put in the castle garden: flag, rose, lamp, pond, kite, tent, swing, pony | transparent |

@@ -9,10 +9,16 @@ const STEPS := 6
 const HINT_AFTER_WRONG := 2 # for choosing a letter; on the keyboard, help starts at once and grows
 const HINT_AFTER_SECONDS := 9.0
 const KEY_HINT_SECONDS := 5.0
+## Quests answered by choosing a card. The rest are typed.
+const PICKING := [Content.KNOW, Content.CAPITAL, Content.FIRST, Content.READ]
+## Quests where a whole word is typed, one letter at a time.
+const SPELLING := [Content.SEE, Content.HEAR, Content.STORY]
 
 var stage_index := 0
 var step := 0
-var target := ""
+var target := "" # what to answer: a letter, a two-letter sound or a word
+var word := "" # the word around the target, where the target is only part of it
+var gap := 0 # where the missing letter goes
 var typed := 0
 var mistakes := 0
 var word_mistakes := 0
@@ -30,6 +36,7 @@ var friend := "" # who is waiting at the end of this quest, if anyone is left to
 var finished := false
 var last_treasure := ""
 var last_tricky := ""
+var last_word := ""
 var buffer := "" # letters typed so far towards a two-letter sound
 var story := ""
 var line: Label
@@ -51,10 +58,10 @@ func _ready() -> void:
 	hero.add_child(preload("res://scripts/blink.gd").new())
 	add_child(hero)
 	add_child(Ui.button("Home", 26, Rect2(20, 20, 120, 60), func(): closed.emit()))
-	if stage_index > 0:
+	if stage_index not in PICKING:
 		keyboard = preload("res://scripts/keyboard_view.gd").new()
 		add_child(keyboard)
-	if stage_index == 4:
+	if stage_index == Content.STORY:
 		story = Save.next_story()
 	ask()
 
@@ -72,10 +79,15 @@ func ask() -> void:
 	hero.texture = Look.picture("hero_idle")
 	if keyboard:
 		keyboard.clear()
+	word = ""
 	match stage_index:
-		0: ask_know()
-		1: ask_key()
-		4: ask_story()
+		Content.KNOW: ask_know()
+		Content.KEYS: ask_key()
+		Content.STORY: ask_story()
+		Content.CAPITAL: ask_capital()
+		Content.FIRST: ask_first()
+		Content.MISSING: ask_missing()
+		Content.READ: ask_read()
 		_: ask_word()
 	busy = false
 	var intro: Array = [Content.STAGES[stage_index]["say"]] if step == 0 else []
@@ -91,9 +103,13 @@ func prompt() -> Array:
 	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
 	if stage_index == 4:
 		return [line_key()]
-	if stage_index == 2 and not told_whole():
+	if stage_index == Content.SEE and not told_whole():
 		return Content.sounds_in(target)
-	return [Content.word_key(target)] if stage_index >= 2 else [Content.sound_key(target)]
+	if stage_index == Content.READ:
+		return Content.sounds_in(target) # never the whole word: reading it is the point
+	if word:
+		return [Content.word_key(word)]
+	return [Content.word_key(target)] if stage_index in SPELLING else [Content.sound_key(target)]
 
 func add_listen_button(rect: Rect2) -> Button:
 	var button := Ui.button("", 30, rect, func(): Voice.say(prompt()), Look.color("accent"))
@@ -105,6 +121,11 @@ func ask_know() -> void:
 	# "a" turns up once in every quest, because its shapes are the confusing ones.
 	target = "a" if step == 1 else Save.pick("letters", Save.sound_pool(), target)
 	add_listen_button(Rect2(540, 70, 200, 200))
+	var shape: int = int(Save.entry("letters", "a")["right"]) % 3 if target == "a" else 0
+	add_letter_cards(shape)
+
+## The right answer among three others that are easy to muddle with it. Shape 1 is printed and 2 is capital.
+func add_letter_cards(shape := 0) -> void:
 	var options: Array = [target]
 	var pair := target in Content.PAIRS
 	var similar: Array = Content.LOOKALIKES.get(target, []).duplicate()
@@ -115,14 +136,82 @@ func ask_know() -> void:
 		if extra not in options and not Content.same_sound(extra, target):
 			options.append(extra)
 	options.shuffle()
-	var shape: int = int(Save.entry("letters", "a")["right"]) % 3 if target == "a" else 0
 	for i in options.size():
 		var letter: String = options[i]
 		var face: Font = ThemeDB.fallback_font if shape == 1 else Look.letter_font
 		var text := letter.to_upper() if shape == 2 else letter
-		var card := Ui.button(text, 96 if pair else 110, Rect2(250 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
-		task.add_child(card)
-		cards[letter] = card
+		var choice := Ui.button(text, 96 if pair else 110, Rect2(250 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
+		task.add_child(choice)
+		cards[letter] = choice
+
+## A small letter to match with its capital, a few at a time.
+func ask_capital() -> void:
+	target = Save.pick("capitals", Save.key_pool("capitals"), target)
+	task.add_child(Ui.panel(Rect2(520, 40, 240, 240)))
+	task.add_child(Ui.label(target, 170, Rect2(520, 20, 240, 250)))
+	add_listen_button(Rect2(790, 110, 100, 100))
+	add_letter_cards(2)
+
+## Hearing the first sound in a word comes before reading or spelling the whole of it.
+func ask_first() -> void:
+	word = Save.pick("first", Save.word_pool("first"), last_word)
+	last_word = word
+	target = Content.parts_of(word)[0]
+	task.add_child(Ui.panel(Rect2(500, 30, 280, 270)))
+	task.add_child(Ui.picture(Look.word_picture(word), Rect2(530, 50, 220, 230)))
+	add_listen_button(Rect2(805, 115, 100, 100))
+	add_letter_cards()
+
+## One letter to find in a word that is spoken whole. First letters are easiest to hear, then last, then middle.
+func ask_missing() -> void:
+	word = Save.pick("missing", Save.word_pool("missing"), last_word)
+	last_word = word
+	gap = gap_in(word, step / 2)
+	target = word[gap]
+	card = preload("res://scripts/word_card.gd").new()
+	card.setup(word, Look.word_picture(word), true)
+	card.picture.visible = false
+	for i in word.length():
+		card.slots[i].modulate.a = 1.0
+	card.slots[gap].text = ""
+	task.add_child(card)
+	listen = add_listen_button(Rect2(card.left + 70, 110, 100, 100))
+
+## Which letter to leave out: 0 for the first, 1 for the last, 2 for one in the middle. Letters that share a sound
+## with a neighbour stay in, because one of them can't be heard alone.
+static func gap_in(text: String, kind: int) -> int:
+	var alone: Array[int] = []
+	var at := 0
+	for part in Content.parts_of(text):
+		if part.length() == 1:
+			alone.append(at)
+		at += part.length()
+	return alone[[0, alone.size() - 1, alone.size() / 2][kind]]
+
+## A word to read, and three pictures. Nothing says the word until she has found it.
+func ask_read() -> void:
+	target = Save.pick("read", Save.word_pool("read"), target)
+	var pitch := 120.0
+	var wide := target.length() * pitch + 60
+	task.add_child(Ui.panel(Rect2(640 - wide / 2, 60, wide, 190)))
+	for i in target.length():
+		task.add_child(Ui.label(target[i], 120, Rect2(640 - wide / 2 + 30 + i * pitch, 70, pitch, 160)))
+	add_listen_button(Rect2(640 + wide / 2 + 20, 105, 100, 100))
+	# One of the wrong pictures starts with the same letter when it can, so the whole word has to be read.
+	var others: Array = Content.all_words().filter(func(other): return other != target and not Content.look_alike(other, target))
+	others.shuffle()
+	var twins: Array = others.filter(func(other): return other[0] == target[0])
+	var options: Array = [target] + twins.slice(0, 1)
+	for other in others:
+		if options.size() < 3 and other not in options:
+			options.append(other)
+	options.shuffle()
+	for i in options.size():
+		var choice := Ui.button("", 30, Rect2(300 + i * 235, 505, 210, 195), answer.bind(options[i]), Ui.CREAM)
+		choice.add_child(Ui.picture(Look.word_picture(options[i]), Rect2(25, 12, 160, 142)))
+		choice.add_child(Ui.label(str(i + 1), 26, Rect2(0, 154, 210, 38)))
+		task.add_child(choice)
+		cards[options[i]] = choice
 
 func ask_key() -> void:
 	target = Save.pick("keys", Save.key_pool(), target)
@@ -177,10 +266,10 @@ func told_whole() -> bool:
 
 ## The next letter to type, spoken.
 func cue() -> String:
-	return Content.cue(target, typed, not told_whole())
+	return Content.sound_key(target) if stage_index == Content.MISSING else Content.cue(target, typed, not told_whole())
 
 func wanted() -> String:
-	return target[typed].to_lower() if stage_index >= 2 else target
+	return target[typed].to_lower() if stage_index in SPELLING else target
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo() or event.unicode == 0:
@@ -191,11 +280,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			onwards()
 		return
 	var letter := char(event.unicode).to_lower()
+	if stage_index == Content.READ:
+		# The pictures are numbered, so this quest can be played from the keyboard too.
+		var number := letter.to_int() - 1
+		if number >= 0 and number < cards.size() and not cards.values()[number].disabled:
+			get_viewport().set_input_as_handled()
+			answer(cards.keys()[number])
+		return
 	if letter in Content.LETTERS:
 		get_viewport().set_input_as_handled()
 		if keyboard:
 			keyboard.flash(letter)
-		if stage_index == 0 and target.length() == 2:
+		if stage_index in PICKING and target.length() == 2:
 			answer_pair(letter)
 		else:
 			answer(letter)
@@ -217,8 +313,10 @@ func answer(letter: String) -> void:
 	waited = 0.0
 	if letter != wanted():
 		wrong(letter)
-	elif stage_index >= 2:
+	elif stage_index in SPELLING:
 		right_in_word()
+	elif stage_index not in [Content.KNOW, Content.KEYS]:
+		right_in_new()
 	else:
 		Save.record("letters" if stage_index == 0 else "keys", target, mistakes == 0 and not helped)
 		if stage_index == 0 and target == "a":
@@ -236,17 +334,47 @@ func wrong(letter: String) -> void:
 	if keyboard or mistakes >= HINT_AFTER_WRONG:
 		help()
 	Voice.effect("soft")
-	Voice.say([cue()] if stage_index >= 2 else prompt())
+	Voice.say([cue()] if typing_a_word() else prompt())
+
+func typing_a_word() -> bool:
+	return stage_index in SPELLING or stage_index == Content.MISSING
 
 func help() -> void:
 	if keyboard:
 		if keyboard.narrow(wanted()):
 			helped = true
-			if stage_index >= 3:
+			if stage_index == Content.MISSING:
+				card.slots[gap].text = target
+				card.slots[gap].modulate.a = 0.3
+			elif stage_index >= 3:
 				card.slots[typed].text = wanted()
 	elif target in cards:
 		helped = true
 		Ui.bounce(cards[target], 1.25)
+
+func right_in_new() -> void:
+	var kind: String = {Content.CAPITAL: "capitals", Content.FIRST: "first", Content.MISSING: "missing", Content.READ: "read"}[stage_index]
+	Save.record(kind, word if word else target, mistakes == 0 and not helped)
+	for choice in cards:
+		if choice != target:
+			cards[choice].visible = false
+	match stage_index:
+		Content.CAPITAL:
+			Ui.bounce(cards[target], 1.25)
+			celebrate([Content.sound_key(target)])
+		Content.FIRST:
+			Ui.bounce(cards[target], 1.25)
+			celebrate([Content.sound_key(target), Content.word_key(word)])
+		Content.MISSING:
+			card.fill(gap)
+			keyboard.clear()
+			card.picture.visible = true
+			listen.visible = false
+			Ui.bounce(card.picture, 1.3)
+			celebrate([Content.word_key(word)])
+		Content.READ:
+			Ui.bounce(cards[target], 1.25)
+			celebrate([Content.word_key(target)])
 
 func right_in_word() -> void:
 	card.fill(typed)
@@ -301,10 +429,17 @@ func collect(gem: TextureRect) -> void:
 	tween.tween_property(gem, "modulate:a", 0.0, 0.5)
 
 func onwards() -> void:
-	if stage_index + 1 < Content.STAGES.size():
-		again.emit(stage_index + 1)
+	if next_stage() >= 0:
+		again.emit(next_stage())
 	else:
 		closed.emit()
+
+## The next open quest in the order on the home screen, or -1 after the last.
+func next_stage() -> int:
+	for stage in Content.ORDER.slice(Content.ORDER.find(stage_index) + 1):
+		if Save.unlocked(stage):
+			return stage
+	return -1
 
 func finish() -> void:
 	finished = true
@@ -338,8 +473,9 @@ func finish() -> void:
 	var paper := Vector2(895, 328) if scene else Vector2(545, 250)
 	add_child(Ui.panel(Rect2(paper, Vector2(190, 216))))
 	add_child(Ui.label("✏️", 60, Rect2(paper + Vector2(0, 2), Vector2(190, 90))))
-	add_child(Ui.label(target, 80 if target.length() < 4 else int(300.0 / target.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
-	var more := stage_index + 1 < Content.STAGES.size()
+	var write := word if word else (target.to_upper() + target if stage_index == Content.CAPITAL else target)
+	add_child(Ui.label(write, 80 if write.length() < 4 else int(300.0 / write.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
+	var more := next_stage() >= 0
 	add_child(Ui.button("Again", 40, Rect2(300, 560, 300, 110), func(): again.emit(stage_index), Look.color("tile_0")))
 	add_child(Ui.button("Next" if more else "Home", 40, Rect2(680, 560, 300, 110), onwards, Look.color("tile_1")))
 
@@ -349,6 +485,6 @@ func _process(delta: float) -> void:
 	waited += delta
 	if waited > (KEY_HINT_SECONDS if keyboard and (typed > 0 or keyboard.level > 0) else HINT_AFTER_SECONDS):
 		waited = 0.0
-		if stage_index > 0:
+		if stage_index not in PICKING:
 			help()
-		Voice.say([cue()] if stage_index >= 2 else prompt())
+		Voice.say([cue()] if typing_a_word() else prompt())

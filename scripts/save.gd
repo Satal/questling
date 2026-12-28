@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "rounds": [0, 0, 0, 0, 0], "mixups": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -131,7 +131,7 @@ func place(theme_id: String, word: String, cost: int) -> void:
 	store()
 
 func unlocked(stage: int) -> bool:
-	return stage == 0 or data["unlock_all"] or data["rounds"][stage - 1] >= 1
+	return stage == 0 or data["unlock_all"] or data["rounds"][Content.NEEDS[stage]] >= 1
 
 ## Struggles come back most, new things often, and things she knows now and then.
 func weight(kind: String, item: String) -> float:
@@ -157,11 +157,11 @@ func pick(kind: String, pool: Array, avoid := "") -> String:
 	return pool.back()
 
 ## Keys arrive a few at a time, so the keyboard is learnt in small bites.
-func key_pool() -> Array:
+func key_pool(kind := "keys") -> Array:
 	var size := 6
 	while size < letters().size():
 		for letter in letters().slice(0, size):
-			if entry("keys", letter)["right"] == 0:
+			if entry(kind, letter)["right"] == 0:
 				return letters().slice(0, size)
 		size += 4
 	return letters()
