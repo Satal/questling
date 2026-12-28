@@ -1,7 +1,8 @@
 extends Node
-## Plays a grown-up's recording when there is one, and the built-in computer voice when there isn't.
+## Plays a grown-up's recording when there is one, then a stand-in made on this computer, then the built-in computer voice.
 
 var folder := "user://recordings"
+var made_folder := "user://generated" # lines made elsewhere, for example by a voice model. Optional.
 var speaker := AudioStreamPlayer.new()
 var effects := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
@@ -36,9 +37,14 @@ func recording_path(key: String) -> String:
 func has_recording(key: String) -> bool:
 	return FileAccess.file_exists(recording_path(key))
 
+func has_stand_in(key: String) -> bool:
+	return FileAccess.file_exists("%s/%s.wav" % [made_folder, key])
+
 func stream_for(key: String) -> AudioStream:
 	if has_recording(key):
 		return AudioStreamWAV.load_from_file(recording_path(key))
+	if has_stand_in(key):
+		return AudioStreamWAV.load_from_file("%s/%s.wav" % [made_folder, key])
 	var built_in := "res://assets/audio/%s.wav" % key
 	return load(built_in) if ResourceLoader.exists(built_in) else null
 
@@ -110,13 +116,27 @@ const BRIDGE := 0.45 # a pause shorter than this can be part of one word or phra
 const BUTTON := 0.25 # the click of the Record button can only be this close to either end
 const CLICK := 0.06 # and it is never longer than this
 
+## Takes out anything lower than a voice, such as the slow swing of a microphone settling down.
+static func without_rumble(bytes: PackedByteArray, channels: int, rate: int) -> PackedByteArray:
+	var out := bytes.duplicate()
+	var keep := 1.0 / (1.0 + TAU * 50.0 / rate)
+	for channel in channels:
+		var before := float(bytes.decode_s16(channel * 2)) if bytes.size() >= channels * 2 else 0.0
+		var level := 0.0
+		for i in range(channel * 2, bytes.size() - 1, channels * 2):
+			var now := float(bytes.decode_s16(i))
+			level = keep * (level + now - before)
+			before = now
+			out.encode_s16(i, clampi(roundi(level), -32768, 32767))
+	return out
+
 ## Cuts everything before and after the voice, including the button's own click, and evens out the
 ## loudness, so recordings need no editing. Returns null when nobody spoke.
 static func tidy(source: AudioStreamWAV) -> AudioStreamWAV:
 	if source == null or source.format != AudioStreamWAV.FORMAT_16_BITS:
 		return source
-	var bytes := source.data
 	var frame := 4 if source.stereo else 2
+	var bytes := without_rumble(source.data, 2 if source.stereo else 1, source.mix_rate)
 	var step := int(source.mix_rate * WINDOW) * frame
 	var loud: Array[float] = []
 	for start in range(0, bytes.size() - step + 1, step):

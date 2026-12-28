@@ -6,6 +6,7 @@ around a keyboard.** Walk Princess Wren along the path, collect crystals, meet a
 ![The home screen: Princess Wren outside her castle with her animal friends](docs/screenshot-home.png)
 
 - **Calm by design.** A daily time limit you choose. No countdowns, no losing, no adverts, no in-app purchases.
+- **Easy on the battery.** The screen is only redrawn when something moves.
 - **Private.** No account and no internet connection needed to play. Everything stays on your computer.
 - **Your voice.** Record the letter sounds and words yourself, so your child hears you.
 - **Based on how schools teach.** It uses phonics, in an order many English schools follow. [Here is the thinking and the evidence](docs/learning.md).

@@ -8,6 +8,11 @@ var keys: Array[String] = Content.voice_keys(Look.theme_words())
 var index := 0
 var microphone := AudioStreamPlayer.new()
 var recorder: AudioEffectRecord
+var warming_up := false
+
+## Many microphones give a loud thump as they switch on, which would land in the first take.
+const WARM_UP := 1.5
+
 var bus := -1
 var heading: Label
 var status: Label
@@ -90,7 +95,7 @@ func refresh() -> void:
 			var style := Ui.box(fill, 8, Ui.INK, 3 if key == keys[index] else 0)
 			style.set_content_margin_all(0)
 			chips[key].add_theme_stylebox_override(state, style)
-	status.text = "Your voice" if Voice.has_recording(keys[index]) else "Computer voice for now"
+	status.text = "Your voice" if Voice.has_recording(keys[index]) else "A made-up voice for now" if Voice.has_stand_in(keys[index]) else "Computer voice for now"
 	unlock_button.text = "All unlocked" if Save.data["unlock_all"] else "Unlock: in order"
 	var limit := int(Save.data["limit_minutes"])
 	limit_button.text = "Daily time: %d minutes" % limit if limit else "Daily time: no limit"
@@ -151,8 +156,17 @@ func open_microphone() -> void:
 	microphone.play()
 
 func toggle_record() -> void:
+	if warming_up:
+		return
 	if recorder == null:
+		warming_up = true
+		status.text = "Switching the microphone on..."
+		record_button.text = "Wait..."
 		open_microphone()
+		await get_tree().create_timer(WARM_UP).timeout
+		if not is_inside_tree():
+			return
+		warming_up = false
 	if not recorder.is_recording_active():
 		Voice.stop()
 		Voice.effects.stop() # or the button's own sound is recorded too

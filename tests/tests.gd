@@ -66,11 +66,13 @@ func damaged_save() -> void:
 	Save.reload()
 
 func _ready() -> void:
+	OS.low_processor_usage_mode = false # so the tests run as fast as they can
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shots = arg.trim_prefix("--shots=")
 	Save.path = "user://test_progress.json"
 	Voice.folder = "user://test_recordings"
+	Voice.made_folder = "user://test_generated"
 	forget_saves()
 	Save.reload()
 	content()
@@ -211,6 +213,16 @@ func recordings() -> void:
 	clicky.data = bytes
 	var clean := Voice.tidy(clicky).get_length()
 	check(clean > 0.42 and clean < 0.6, "button clicks go and a pause inside a word stays (%.2fs left)" % clean)
+	# A microphone that has not settled swings everything to one side.
+	var swung := PackedByteArray()
+	for i in 44100:
+		swung.append_array([0, 0])
+		swung.encode_s16(i * 2, int(9000.0 * exp(-i / 20000.0) + (4000.0 * sin(i * 0.05) if i > 15000 and i < 30000 else 0.0)))
+	var level := Voice.without_rumble(swung, 1, 44100)
+	var most := 0
+	for i in range(4000, 14000):
+		most = maxi(most, absi(level.decode_s16(i * 2)))
+	check(most < 200, "the swing of a settling microphone is taken out (%d left)" % most)
 	var silent := AudioStreamWAV.new()
 	silent.format = AudioStreamWAV.FORMAT_16_BITS
 	silent.data = PackedByteArray([0, 0, 0, 0])
@@ -218,7 +230,14 @@ func recordings() -> void:
 	DirAccess.make_dir_recursive_absolute(Voice.folder)
 	tidy.save_to_wav(Voice.recording_path("sound_s"))
 	check(Voice.has_recording("sound_s") and Voice.stream_for("sound_s").get_length() < 0.8, "a recording replaces the computer voice")
+	DirAccess.make_dir_recursive_absolute(Voice.made_folder)
+	var stand_in: String = Voice.made_folder + "/sound_s.wav"
+	DirAccess.copy_absolute(Voice.recording_path("sound_s"), stand_in)
+	var recorded: float = Voice.stream_for("sound_s").get_length()
 	DirAccess.remove_absolute(Voice.recording_path("sound_s"))
+	check(not Voice.has_recording("sound_s") and is_equal_approx(Voice.stream_for("sound_s").get_length(), recorded), "a stand-in plays until there is a recording, but doesn't count as one")
+	DirAccess.remove_absolute(stand_in)
+	DirAccess.remove_absolute(Voice.made_folder)
 	DirAccess.remove_absolute(Voice.folder)
 
 func time_limit() -> void:
@@ -292,7 +311,12 @@ func sounds() -> void:
 	main.since_input = 0.0
 	main.home()
 	check(await wait_until(func(): return Voice.playing_tune == "home" and Voice.music.playing), "music plays on the home screen")
+	main.since_input = main.CALM_AFTER + 1
+	await get_tree().process_frame
+	check(Engine.max_fps == main.CALM_FPS, "the home screen slows down when nobody is playing")
 	main.play(0)
+	await get_tree().process_frame
+	check(Engine.max_fps == 0, "and quests never do")
 	check(await wait_until(func(): return not Voice.music.playing), "and stops for a quest")
 	Voice.stop()
 	Voice.effect("chime")

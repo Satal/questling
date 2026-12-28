@@ -29,6 +29,10 @@ func _ready() -> void:
 func _centre() -> void:
 	stage.position = (size - STAGE_SIZE) / 2
 
+## Saving the battery: a still screen is not redrawn at all (low processor mode, in the project settings), and the
+## slow clouds and breathing on the home screen only need half the pictures a second when nobody is touching anything.
+const CALM_AFTER := 3.0
+const CALM_FPS := 30
 const MUSIC_STOPS_AFTER := 180.0
 const IDLE_AFTER := 60.0 # walking away does not use up play time
 
@@ -111,6 +115,7 @@ func _input(_event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	since_input += delta
+	Engine.max_fps = CALM_FPS if screen and screen.name in ["Home", "Rest"] and since_input > CALM_AFTER else 0
 	# Music only where there is nothing to listen for, and not in an empty room.
 	Voice.tune = {"Home": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
 	if screen and screen.name in ["Quest", "Decorate"] and since_input < IDLE_AFTER:
