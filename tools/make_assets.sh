@@ -131,6 +131,27 @@ say say_first "What sound does it start with?" 140
 say say_missing "Which letter is missing?" 140
 say say_read "Read the word. Then find the picture." 140
 
+units=(zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty)
+for n in {0..20}; do say "num_$n" "${units[$n]}" 125; done
+tens=(. . . thirty forty fifty sixty seventy eighty ninety)
+for n in {3..9}; do say "num_${n}0" "${tens[$n]}" 125; done
+for n in {1..9}; do say "num_${n}00" "${units[$n]} hundred" 125; done
+say num_and "and" 125
+say num_takeaway "take away" 125
+say num_makes "makes" 125
+say say_count "How many can you see?" 140
+say say_most "Which one has more?" 140
+say say_fewer "Which one has fewer?" 140
+say say_more "What is one more?" 140
+say say_less "What is one less?" 140
+say say_make5 "How many more to make five?" 140
+say say_make10 "How many more to make ten?" 140
+say say_add "How many altogether?" 140
+say say_left "How many are left?" 140
+say say_next "Which number is missing?" 140
+say say_number "What number is this?" 140
+say say_together "Let's count together" 140
+
 # Soft, low sounds only: nothing sudden or loud.
 tone() { ffmpeg -v error -y -f lavfi -i "aevalsrc='$2':d=$3:s=44100" -af "afade=t=in:d=0.02,afade=t=out:st=$(awk "BEGIN{print $3-0.3}"):d=0.3" "assets/audio/$1.wav"; }
 tone soft '0.25*sin(2*PI*220*t)*exp(-6*t)' 0.5

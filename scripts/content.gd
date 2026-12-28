@@ -41,6 +41,15 @@ const STAGES: Array[Dictionary] = [
 	{"id": "first", "title": "First sounds", "say": "say_first"},
 	{"id": "missing", "title": "Missing letter", "say": "say_missing"},
 	{"id": "read", "title": "Read and find", "say": "say_read"},
+	{"id": "count", "title": "Count them"},
+	{"id": "compare", "title": "More or fewer"},
+	{"id": "change", "title": "One more, one less"},
+	{"id": "next", "title": "Missing number"},
+	{"id": "tens", "title": "Tens and ones"},
+	{"id": "hundreds", "title": "Hundreds"},
+	{"id": "bonds", "title": "Make 5 and 10"},
+	{"id": "add", "title": "Adding"},
+	{"id": "take", "title": "Taking away"},
 ]
 const KNOW := 0
 const KEYS := 1
@@ -51,11 +60,51 @@ const CAPITAL := 5
 const FIRST := 6
 const MISSING := 7
 const READ := 8
+const COUNT := 9
+const COMPARE := 10
+const CHANGE := 11
+const NEXT := 12
+const TENS := 13
+const HUNDREDS := 14
+const BONDS := 15
+const ADD := 16
+const TAKE := 17
 
 ## Easiest first: letters, then sounds inside words, then whole words, then sentences.
 const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, KEYS, MISSING, SEE, READ, HEAR, STORY]
+## Counting, then changing by one and making 5, then adding and taking away: the order many Reception classes follow.
+const NUMBER_ORDER: Array[int] = [COUNT, COMPARE, CHANGE, BONDS, ADD, TAKE, NEXT, TENS, HUNDREDS]
+## What to choose from on opening the game. Each has its own page of quests.
+const WORLDS: Array[Dictionary] = [
+	{"id": "letters", "title": "Letters", "face": "abc", "order": ORDER},
+	{"id": "numbers", "title": "Numbers", "face": "123", "order": NUMBER_ORDER},
+]
 ## The quest to finish before each one opens. The new ones branch off, so nobody's open quests ever close.
-const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, KEYS: KNOW, MISSING: KEYS, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR}
+const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, KEYS: KNOW, MISSING: KEYS, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR,
+	COMPARE: COUNT, CHANGE: COUNT, BONDS: CHANGE, ADD: BONDS, TAKE: ADD, NEXT: COUNT, TENS: NEXT, HUNDREDS: TENS}
+
+## Which page a quest is on.
+static func world_of(stage: int) -> Dictionary:
+	return WORLDS.filter(func(world): return stage in world["order"])[0]
+
+## The quests that follow this one on its page.
+static func after(stage: int) -> Array:
+	var order: Array = world_of(stage)["order"]
+	return order.slice(order.find(stage) + 1)
+
+## The questions in each number quest, in small sets. Like the word sets, each opens once every question in the one
+## before has been answered. "3v1" is three beside one, "4-" is one less than four, "3/5" is making five from three.
+const NUMBER_SETS := {
+	"count": [["1", "2", "3", "4", "5"], ["6", "7", "8", "9", "10"]],
+	"compare": [["1v3", "1v4", "2v4", "2v5", "1v5", "3v5"], ["1v2", "2v3", "3v4", "4v5"], ["3v6", "5v8", "6v10", "4v9", "6v7", "7v9", "9v10"]],
+	"change": [["1+", "2+", "3+", "4+"], ["2-", "3-", "4-", "5-"], ["5+", "6+", "7+", "8+", "9+"], ["6-", "7-", "8-", "9-", "10-"]],
+	"next": [["2", "3", "4", "5"], ["6", "7", "8", "9"], ["10", "11", "12", "13", "14"], ["15", "16", "17", "18", "19"]],
+	"tens": [["11", "12", "13"], ["14", "15", "16", "17", "18", "19", "20"], ["30", "40", "50"], ["60", "70", "80", "90", "100"], ["21", "25", "32", "46", "54", "63", "78", "87", "99"]],
+	"hundreds": [["100", "200", "300"], ["400", "500", "600", "700", "800", "900"], ["110", "120", "150", "230", "340"], ["111", "123", "205", "246", "352", "471", "508", "999"]],
+	"bonds": [["1/5", "2/5", "3/5", "4/5"], ["5/10", "6/10", "7/10", "8/10", "9/10"], ["1/10", "2/10", "3/10", "4/10"]],
+	"add": [["1+1", "2+1", "1+2", "2+2", "3+1", "1+3"], ["3+2", "2+3", "4+1", "1+4"], ["5+1", "3+3", "5+2", "4+4", "5+3", "5+4", "5+5"], ["6+2", "7+1", "4+3", "6+3", "8+2", "7+3"]],
+	"take": [["2-1", "3-1", "3-2", "4-1", "5-1"], ["4-2", "4-3", "5-2", "5-3", "5-4"], ["6-1", "7-2", "8-1", "10-5", "10-1"], ["6-3", "8-4", "9-3", "7-5", "10-3", "9-4"]],
+}
 
 const PHRASES := {
 	"say_find": "Find the letter",
@@ -73,6 +122,18 @@ const PHRASES := {
 	"say_first": "What sound does it start with?",
 	"say_missing": "Which letter is missing?",
 	"say_read": "Read the word. Then find the picture.",
+	"say_count": "How many can you see?",
+	"say_most": "Which one has more?",
+	"say_fewer": "Which one has fewer?",
+	"say_more": "What is one more?",
+	"say_less": "What is one less?",
+	"say_make5": "How many more to make five?",
+	"say_make10": "How many more to make ten?",
+	"say_add": "How many altogether?",
+	"say_left": "How many are left?",
+	"say_next": "Which number is missing?",
+	"say_number": "What number is this?",
+	"say_together": "Let's count together",
 }
 
 ## Letters children often mix up, offered as wrong answers so telling them apart gets practised.
@@ -142,7 +203,41 @@ static func story_words() -> Array[String]:
 					out.append(word)
 	return out
 
+const UNITS: Array[String] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+const TENS_NAMES := {30: "thirty", 40: "forty", 50: "fifty", 60: "sixty", 70: "seventy", 80: "eighty", 90: "ninety"}
+const JOINS := {"num_and": "and", "num_takeaway": "take away", "num_makes": "makes"}
+
+## The recordings that say a number up to 999: 342 is "three hundred", "and", "forty", "two".
+static func number_keys(number: int) -> Array:
+	var out := []
+	if number >= 100:
+		out.append("num_%d" % (number / 100 * 100))
+		number %= 100
+		if number == 0:
+			return out
+		out.append("num_and")
+	if number <= 20:
+		return out + ["num_%d" % number]
+	out.append("num_%d" % (number / 10 * 10))
+	if number % 10:
+		out.append("num_%d" % (number % 10))
+	return out
+
+static func number_voice_keys() -> Array[String]:
+	var out: Array[String] = []
+	for number in range(0, 21) + range(30, 100, 10) + range(100, 1000, 100):
+		out.append("num_%d" % number)
+	out.append_array(JOINS.keys())
+	return out
+
 static func voice_text(key: String) -> String:
+	if key in JOINS:
+		return JOINS[key]
+	if key.begins_with("num_"):
+		var number := key.trim_prefix("num_").to_int()
+		if number >= 100:
+			return UNITS[number / 100] + " hundred"
+		return UNITS[number] if number <= 20 else TENS_NAMES[number]
 	if key.begins_with("sound_"):
 		return "The sound of  " + key.trim_prefix("sound_")
 	if key.begins_with("name_"):
@@ -170,6 +265,7 @@ static func voice_keys(theme_words: Array = []) -> Array[String]:
 			out.append(sound_key(pair))
 	for letter in letters:
 		out.append("name_" + letter)
+	out.append_array(number_voice_keys())
 	for word in theme_words + all_words() + TRICKY + story_words():
 		if word_key(word) not in out:
 			out.append(word_key(word))

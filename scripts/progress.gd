@@ -8,22 +8,64 @@ const LEARNING := Color("FBE3A1")
 const TRICKY := Color("F2A98F")
 const NEW := Color("E8E2D6")
 
+var about := "letters"
+
 func _ready() -> void:
+	name = "Progress"
+	show_page()
+
+func show_other() -> void:
+	about = "numbers" if about == "letters" else "letters"
+	show_page()
+
+func show_page() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	add_child(Ui.panel(Rect2(40, 16, 1200, 690)))
+	add_child(Ui.label("Progress: " + about, 40, Rect2(40, 20, 1200, 60)))
+	add_child(Ui.button("Back", 26, Rect2(1070, 28, 150, 54), func(): closed.emit(), Look.color("accent")))
+	add_child(Ui.button("Letters" if about == "numbers" else "Numbers", 26, Rect2(905, 28, 150, 54), show_other, Look.color("tile_0")))
+	if about == "numbers":
+		show_numbers()
+	else:
+		show_letters()
+
+const SCHOOL := {"count": "Reception", "compare": "Reception", "change": "Reception", "bonds": "Reception", "add": "Reception", "take": "Reception", "next": "Reception", "tens": "Reception to Year 2", "hundreds": "Year 2 and 3"}
+
+## Every question in the number quests, coloured by how well she knows it.
+func show_numbers() -> void:
+	colour_key(84)
+	for row in Content.NUMBER_ORDER.size():
+		var stage: Dictionary = Content.STAGES[Content.NUMBER_ORDER[row]]
+		var top := 130 + row * 63
+		for part in [[stage["title"], 21, 0], [SCHOOL[stage["id"]], 15, 25]]:
+			var text := Ui.label(part[0], part[1], Rect2(64, top + part[2], 230, 30))
+			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			add_child(text)
+		var items := []
+		for group in Content.NUMBER_SETS[stage["id"]]:
+			items.append_array(group)
+		for i in items.size():
+			var spot := Rect2(290 + (i % 16) * 58, top + (i / 16) * 29, 54, 26)
+			add_child(Ui.panel(spot, state(stage["id"], items[i]), 6))
+			add_child(Ui.label(items[i].replace("v", " or ").replace("/", " to ").replace("-", "−"), 15, spot))
+
+func colour_key(top: float) -> void:
+	var key := [["Knows it", KNOWN], ["Learning", LEARNING], ["Tricky at the moment", TRICKY], ["Not met yet", NEW]]
+	for i in key.size():
+		add_child(Ui.panel(Rect2(64 + i * 250, top + 6, 26, 26), key[i][1], 6))
+		var text := Ui.label(key[i][0], 20, Rect2(98 + i * 250, top, 210, 38))
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		add_child(text)
+
+func show_letters() -> void:
 	var letters := Save.letters().duplicate()
 	letters.sort()
-	name = "Progress"
-	add_child(Ui.panel(Rect2(40, 16, 1200, 690)))
-	add_child(Ui.label("Progress", 40, Rect2(40, 20, 1200, 60)))
-	add_child(Ui.button("Back", 26, Rect2(1070, 28, 150, 54), func(): closed.emit(), Look.color("accent")))
 	add_child(Ui.button("Print a practice sheet", 24, Rect2(60, 28, 300, 54), print_sheet, Look.color("tile_1")))
 	grid("Knows the sound", "letters", letters + Content.PAIRS, 92)
 	grid("Finds the key", "keys", letters, 262)
-	var key := [["Knows it", KNOWN], ["Learning", LEARNING], ["Tricky at the moment", TRICKY], ["Not met yet", NEW]]
-	for i in key.size():
-		add_child(Ui.panel(Rect2(64 + i * 250, 430, 26, 26), key[i][1], 6))
-		var text := Ui.label(key[i][0], 20, Rect2(98 + i * 250, 424, 210, 38))
-		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		add_child(text)
+	colour_key(424)
 	paragraph("Mixed up most: " + mixups(), 470, 60)
 	paragraph("Words read: " + words("words_see"), 536, 76)
 	paragraph("Words spelt from sound: " + words("words_hear"), 616, 76)

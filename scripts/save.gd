@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -158,7 +158,7 @@ func place(theme_id: String, word: String, cost: int) -> void:
 	store()
 
 func unlocked(stage: int) -> bool:
-	return stage == 0 or data["unlock_all"] or data["rounds"][Content.NEEDS[stage]] >= 1
+	return stage not in Content.NEEDS or data["unlock_all"] or data["rounds"][Content.NEEDS[stage]] >= 1
 
 ## Struggles come back most, new things often, and things she knows now and then.
 func weight(kind: String, item: String) -> float:
@@ -206,8 +206,14 @@ func one_new_at_a_time(kind: String, items: Array) -> Array:
 	return pool
 
 func word_pool(kind: String) -> Array:
+	return open_sets(kind, Content.WORD_SETS)
+
+func number_pool(kind: String) -> Array:
+	return open_sets(kind, Content.NUMBER_SETS[kind])
+
+func open_sets(kind: String, sets: Array) -> Array:
 	var pool := []
-	for group in Content.WORD_SETS:
+	for group in sets:
 		pool.append_array(group)
 		for word in group:
 			if entry(kind, word)["right"] == 0:

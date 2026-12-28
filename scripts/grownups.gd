@@ -41,14 +41,15 @@ func _ready() -> void:
 	add_child(Ui.button("Done", 28, Rect2(1040, 32, 150, 60), func(): closed.emit(), Look.color("accent")))
 	add_child(Ui.label("Record your voice. For letters, say the short sound (\"sss\", not \"ess\" or \"suh\"). Pick any one to record it again.", 21, Rect2(60, 100, 1160, 36)))
 	add_child(Ui.button("Progress", 28, Rect2(90, 32, 170, 60), func(): progress.emit(), Look.color("accent")))
-	heading = Ui.label("", 76, Rect2(160, 212, 960, 80))
-	count = Ui.label("", 22, Rect2(260, 292, 760, 34))
+	heading = Ui.label("", 36, Rect2(160, 246, 960, 50))
+	count = Ui.label("", 22, Rect2(260, 298, 760, 30))
 	status = Ui.label("", 24, Rect2(260, 324, 760, 36))
 	add_child(heading)
 	add_child(count)
 	add_child(status)
 	add_row("Sounds", "sound_", 134)
-	add_row("Names", "name_", 176)
+	add_row("Names", "name_", 174)
+	add_row("Numbers", "num_", 214)
 	# Record and Next sit together, because recording is mostly those two, over and over.
 	add_child(with_key("←", Ui.button("Back", 32, Rect2(100, 372, 150, 104), move.bind(-1), Look.color("tile_0"))))
 	record_button = with_key("Space", Ui.button("Record", 36, Rect2(264, 372, 280, 104), toggle_record, Look.color("tile_1")))
@@ -77,17 +78,19 @@ func _ready() -> void:
 
 ## A small button for each letter: green once it is in your voice.
 func add_row(title: String, start: String, top: float) -> void:
-	add_child(Ui.label(title, 19, Rect2(70, top, 84, 36)))
+	add_child(Ui.label(title, 19, Rect2(66, top, 90, 36)))
 	var row := keys.filter(func(key): return key.begins_with(start))
+	if start == "num_":
+		row = row.slice(0, 28) # the hundreds are a Next away
 	for i in row.size():
-		var chip := Ui.button(row[i].trim_prefix(start), 21, Rect2(158 + i * 33.6, top, 31, 36), go_to.bind(row[i]))
+		var chip := Ui.button(row[i].trim_prefix(start), 21 if start != "num_" else 17, Rect2(158 + i * 33.6, top, 31, 36), go_to.bind(row[i]))
 		chips[row[i]] = chip
 		add_child(chip)
 
 func refresh() -> void:
 	var recorded := keys.filter(Voice.has_recording).size()
 	heading.text = Content.voice_text(keys[index])
-	heading.add_theme_font_size_override("font_size", 60 if heading.text.length() < 18 else 44)
+	heading.add_theme_font_size_override("font_size", 36 if heading.text.length() < 40 else 30)
 	count.text = "%d of %d    Recorded so far: %d" % [index + 1, keys.size(), recorded]
 	for key in chips:
 		var fill := Look.color("tile_1") if Voice.has_recording(key) else Color("E8E2D6")

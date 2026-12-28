@@ -1,6 +1,6 @@
 # Questling
 
-**A free, gentle game that helps children of about 4 to 7 learn their letters, read simple words and find their way
+**A free, gentle game that helps children of about 4 to 7 learn their letters and numbers, read simple words and find their way
 around a keyboard.** Walk Princess Wren along the path, collect crystals, meet animal friends and decorate the castle.
 
 ![The home screen: Princess Wren outside her castle with her animal friends](docs/screenshot-home.png)
@@ -15,6 +15,10 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 
 ## What your child does
 
+The game opens with a choice: **Letters** or **Numbers**.
+
+### Letters
+
 | | Quest | What happens |
 |---|---|---|
 | 1 | **Know the letters** | Hear a sound, pick the letter |
@@ -26,6 +30,26 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 | 7 | **Read and find** | Read a word, then pick its picture from three |
 | 8 | **Type what you hear** | Hear a word and spell it from its sounds |
 | 9 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
+
+### Numbers
+
+| | Quest | What happens |
+|---|---|---|
+| 1 | **Count them** | Count up to 5 things, then up to 10 |
+| 2 | **More or fewer** | Pick the group that has more, or fewer |
+| 3 | **One more, one less** | See 4 ducks. What is one more? |
+| 4 | **Make 5 and 10** | See 3 in a row of five places. How many more to make 5? |
+| 5 | **Adding** | Put two groups together, up to 10 |
+| 6 | **Taking away** | Some hop away. How many are left? |
+| 7 | **Missing number** | Fill the gap in a number line to 20, forwards and backwards |
+| 8 | **Tens and ones** | Read a number from rods of ten and single cubes, up to 100 |
+| 9 | **Hundreds** | The same, with squares of a hundred, up to 999 |
+
+Touching the pictures counts them aloud. Answers can be clicked or typed with the number keys. After two wrong answers, the game counts everything together with your child.
+
+![Adding three pigs and two pigs, with four numbers to choose from](docs/screenshot-numbers.png)
+
+### Rewards
 
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. Finishing quests opens new ones, and each ends with something to write on paper.
@@ -66,10 +90,10 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
   Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.
   Space starts and stops, the right arrow moves on, and Enter plays it back. Click a letter, or press its key, to record it again. Press the key twice for its name, which is used in words that can't be sounded out.
 - **Unlock every quest**, if your child is past the early ones.
-- **See progress.** Which letters are known, which get mixed up, which words have been read and spelt, and how long it takes to
+- **See progress.** Which letters are known, which get mixed up, which words have been read and spelt, how each sum is going, and how long it takes to
   find a key from day to day. Your child never sees a clock.
 - **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
-- **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle) or *m a s d t* (as in Read Write Inc.).
+- **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle and Twinkl Phonics) or *m a s d t* (as in Read Write Inc.).
 - **Set a daily time limit.** It starts at 30 minutes and can be 10 to 60, or off. A quest is never cut short: once it ends, the
   castle says "See you tomorrow!" Only time spent playing counts, and you can add ten minutes for today.
 - **Turn music and sound effects on or off.** Music starts off. It only plays on the home and decorating screens, never during a quest, so your child can hear every sound.
@@ -87,10 +111,13 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 
 | Key | Does |
 |---|---|
-| 1 to 9 | Start a quest from the home screen |
+| 1 or 2 | Choose Letters or Numbers on the home screen |
+| 1 to 9 | Start a quest from its page |
+| 0 to 9 | Type the answer in a number quest |
+| 1 or 2 | Choose a group in *More or fewer* |
 | 1 to 3 | Choose a picture in *Read and find* |
 | Space | Carry on after finishing a quest |
-| Escape | Back to the home screen |
+| Escape | Back a screen |
 | F11 | Full screen on or off |
 
 ## Help make it better
@@ -124,7 +151,7 @@ godot --headless res://tests/tests.tscn
 ```
 
 - `scripts/content.gd` holds the letters, words and quests.
-- `scripts/letters_world.gd` runs a quest. `scripts/decorate.gd` runs the castle shop.
+- `scripts/quest.gd` is what every quest shares. `scripts/letters_world.gd` and `scripts/numbers_world.gd` ask the questions. `scripts/decorate.gd` runs the castle shop.
 - `tools/make_assets.sh` makes the computer voice and stand-in pictures.
 </details>
 

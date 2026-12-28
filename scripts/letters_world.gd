@@ -1,40 +1,19 @@
-extends Control
-## Letters and typing. One quest is a short walk to the goal: every answer moves the hero a step closer.
-## There is no timer and no way to lose. A wrong key plays the sound again, and then a hint appears.
+extends "res://scripts/quest.gd"
+## Letters and typing. A wrong key plays the sound again, and then a hint appears.
 
-signal closed
-signal again(stage_index: int)
-
-const STEPS := 6
-const HINT_AFTER_WRONG := 2 # for choosing a letter; on the keyboard, help starts at once and grows
-const HINT_AFTER_SECONDS := 9.0
 const KEY_HINT_SECONDS := 5.0
 ## Quests answered by choosing a card. The rest are typed.
 const PICKING := [Content.KNOW, Content.CAPITAL, Content.FIRST, Content.READ]
 ## Quests where a whole word is typed, one letter at a time.
 const SPELLING := [Content.SEE, Content.HEAR, Content.STORY]
 
-var stage_index := 0
-var step := 0
-var target := "" # what to answer: a letter, a two-letter sound or a word
 var word := "" # the word around the target, where the target is only part of it
 var gap := 0 # where the missing letter goes
 var typed := 0
-var mistakes := 0
 var word_mistakes := 0
-var helped := false
-var waited := 0.0
-var busy := false
-var task := Control.new()
-var hero: TextureRect
 var keyboard: Control
 var card: Control
-var cards := {}
 var listen: Button
-var gems: Array[TextureRect] = []
-var friend := "" # who is waiting at the end of this quest, if anyone is left to meet
-var finished := false
-var asked: Array = []
 var searching := 0.0 # seconds spent looking for this key. Only grown-ups ever see it.
 var last_treasure := ""
 var last_tricky := ""
@@ -42,43 +21,19 @@ var buffer := "" # letters typed so far towards a two-letter sound
 var story := ""
 var line: Label
 
-func _ready() -> void:
-	name = "Quest"
-	add_child(task)
-	for who in Look.friends():
-		if who not in Save.friends_met(Look.id):
-			friend = who
-			break
-	var waiting := "friend_" + friend if friend else "goal"
-	add_child(Ui.picture(Look.picture(waiting), Rect2(1100, 332, 160, 170) if friend else Rect2(1060, 286, 210, 220)))
-	for i in STEPS:
-		var gem := Ui.picture(Look.picture("reward"), Rect2(212 + i * 160, 448, 46, 46))
-		add_child(gem)
-		gems.append(gem)
-	hero = Ui.picture(Look.picture("hero_idle"), Rect2(20, 312, 150, 190))
-	hero.add_child(preload("res://scripts/blink.gd").new())
-	add_child(hero)
-	add_child(Ui.button("Home", 26, Rect2(20, 20, 120, 60), func(): closed.emit()))
+func get_ready() -> void:
 	if stage_index not in PICKING:
 		keyboard = preload("res://scripts/keyboard_view.gd").new()
 		add_child(keyboard)
 	if stage_index == Content.STORY:
 		story = Save.next_story()
-	ask()
 
 func ask() -> void:
-	for child in task.get_children():
-		task.remove_child(child)
-		child.queue_free()
-	cards.clear()
+	start_question()
 	typed = 0
 	buffer = ""
-	mistakes = 0
 	word_mistakes = 0
-	helped = false
-	waited = 0.0
 	searching = 0.0
-	hero.texture = Look.picture("hero_idle")
 	if keyboard:
 		keyboard.clear()
 	word = ""
@@ -101,12 +56,6 @@ func ask() -> void:
 	else:
 		Voice.say(intro + prompt())
 
-## Nothing is asked twice in one quest.
-func next_from(kind: String, pool: Array) -> String:
-	var chosen := Save.pick(kind, pool, asked)
-	asked.append(chosen)
-	return chosen
-
 func prompt() -> Array:
 	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
 	if stage_index == 4:
@@ -118,12 +67,6 @@ func prompt() -> Array:
 	if word:
 		return [Content.word_key(word)]
 	return [Content.word_key(target)] if stage_index in SPELLING else [Content.sound_key(target)]
-
-func add_listen_button(rect: Rect2) -> Button:
-	var button := Ui.button("", 30, rect, func(): Voice.say(prompt()), Look.color("accent"))
-	button.add_child(Ui.picture(load("res://assets/speaker.png"), Rect2(rect.size * 0.18, rect.size * 0.64)))
-	task.add_child(button)
-	return button
 
 func ask_know() -> void:
 	# "a" turns up once in every quest, because its shapes are the confusing ones.
@@ -329,7 +272,9 @@ func answer(letter: String) -> void:
 		Save.record("letters" if stage_index == 0 else "keys", target, mistakes == 0 and not helped)
 		if stage_index == 0 and target == "a":
 			show_shapes()
-		celebrate([])
+			celebrate(["say_shapes"], 2.4)
+		else:
+			celebrate([])
 
 func wrong(letter: String) -> void:
 	mistakes += 1
@@ -369,20 +314,20 @@ func right_in_new() -> void:
 	match stage_index:
 		Content.CAPITAL:
 			Ui.bounce(cards[target], 1.25)
-			celebrate([Content.sound_key(target)])
+			celebrate([Content.sound_key(target)], 1.6)
 		Content.FIRST:
 			Ui.bounce(cards[target], 1.25)
-			celebrate([Content.sound_key(target), Content.word_key(word)])
+			celebrate([Content.sound_key(target), Content.word_key(word)], 1.6)
 		Content.MISSING:
 			card.fill(gap)
 			keyboard.clear()
 			card.picture.visible = true
 			listen.visible = false
 			Ui.bounce(card.picture, 1.3)
-			celebrate([Content.word_key(word)])
+			celebrate([Content.word_key(word)], 1.6)
 		Content.READ:
 			Ui.bounce(cards[target], 1.25)
-			celebrate([Content.word_key(target)])
+			celebrate([Content.word_key(target)], 1.6)
 
 func right_in_word() -> void:
 	card.fill(typed)
@@ -398,9 +343,9 @@ func right_in_word() -> void:
 	Ui.bounce(card.picture, 1.3)
 	if stage_index == 4:
 		line.text = Content.STORIES[story][step] + "."
-		celebrate([line_key()])
+		celebrate([line_key()], 2.8)
 	else:
-		celebrate([Content.word_key(target)])
+		celebrate([Content.word_key(target)], 1.6)
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:
@@ -411,87 +356,16 @@ func show_shapes() -> void:
 	task.add_child(Ui.label("a", 120, Rect2(550, 510, 180, 180), ThemeDB.fallback_font))
 	task.add_child(Ui.label("A", 120, Rect2(730, 510, 180, 180)))
 
-func celebrate(words: Array) -> void:
-	busy = true
-	step += 1
-	Save.earn(1)
-	Voice.effect("chime")
-	var shapes := stage_index == 0 and target == "a"
-	Voice.say(["say_shapes"] if shapes else words)
-	var frames := Look.walk_frames()
-	var tween := create_tween()
-	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.8).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(collect.bind(gems[step - 1]))
-	tween.tween_interval(2.4 if shapes else (2.8 if stage_index == 4 else 1.6 if words else 0.7))
-	tween.tween_callback(finish if step >= STEPS else ask)
-
-## `place` counts crystals along the path. Her legs follow the ground she covers, so her feet never slide.
-func walk(place: float, frames: Array[Texture2D]) -> void:
-	hero.position.x = 20.0 + place * 160.0
-	hero.texture = frames[int(fposmod(place, 1.0) * frames.size()) % frames.size()]
-
-func collect(gem: TextureRect) -> void:
-	hero.texture = Look.picture("hero_cheer")
-	var tween := gem.create_tween().set_parallel()
-	tween.tween_property(gem, "position:y", gem.position.y - 190, 0.5).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(gem, "modulate:a", 0.0, 0.5)
-
-func onwards() -> void:
-	if next_stage() >= 0:
-		again.emit(next_stage())
-	else:
-		closed.emit()
-
-## The next open quest in the order on the home screen, or -1 after the last.
-func next_stage() -> int:
-	for stage in Content.ORDER.slice(Content.ORDER.find(stage_index) + 1):
-		if Save.unlocked(stage):
-			return stage
-	return -1
-
-func finish() -> void:
-	finished = true
+func before_finish() -> void:
+	keyboard = null
 	if story:
 		Save.data["stories"][story] = int(Save.data["stories"].get(story, 0)) + 1
-	Save.finish_round(stage_index)
-	if friend:
-		Save.meet(Look.id, friend)
-	for child in get_children():
-		child.queue_free()
-	keyboard = null
-	Voice.effect("finished")
-	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
-	var scene := Look.story_picture(story)
-	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
-	add_child(met)
-	if friend:
-		Ui.jump(met, 3, Look.leap(friend))
-	else:
-		Ui.bounce(met, 1.2)
-	if scene:
-		# The picture comes after the reading, never before, so she can't guess the words from it.
-		add_child(Ui.panel(Rect2(60, 26, 684, 518)))
-		add_child(Ui.picture(scene, Rect2(72, 38, 660, 494)))
-	else:
-		add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
-		var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
-		add_child(gem)
-		Ui.bounce(gem, 1.6)
-	# Writing by hand teaches letters better than typing does, so every quest ends with a pencil.
-	var paper := Vector2(895, 328) if scene else Vector2(545, 250)
-	add_child(Ui.panel(Rect2(paper, Vector2(190, 216))))
-	add_child(Ui.label("✏️", 60, Rect2(paper + Vector2(0, 2), Vector2(190, 90))))
-	var write := word if word else (target.to_upper() + target if stage_index == Content.CAPITAL else target)
-	add_child(Ui.label(write, 80 if write.length() < 4 else int(300.0 / write.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
-	# Stopping is always as easy as carrying on.
-	var choices := [["Finished", func(): closed.emit(), "accent"], ["Again", func(): again.emit(stage_index), "tile_0"]]
-	if next_stage() >= 0:
-		choices.append(["Next", onwards, "tile_1"])
-	var left := 640.0 - (choices.size() * 300.0 - 40.0) / 2
-	for i in choices.size():
-		var choice := Ui.button(choices[i][0], 40, Rect2(left + i * 300, 560, 260, 110), choices[i][1], Look.color(choices[i][2]))
-		choice.name = choices[i][0]
-		add_child(choice)
+
+func end_scene() -> Texture2D:
+	return Look.story_picture(story)
+
+func to_write() -> String:
+	return word if word else (target.to_upper() + target if stage_index == Content.CAPITAL else target)
 
 func _process(delta: float) -> void:
 	if not busy and not finished and Voice.queue.is_empty(): # not while the quest is being explained

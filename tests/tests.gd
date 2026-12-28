@@ -87,7 +87,7 @@ func _ready() -> void:
 	for index in Content.STAGES.size():
 		await quest(index)
 	check(int(Save.data["stars"]) == Content.STAGES.size(), "every quest earns a star")
-	check(Save.friends_met("princess").size() == Content.STAGES.size(), "each quest brings a new friend home")
+	check(Save.friends_met("princess").size() == mini(Content.STAGES.size(), Look.friends().size()), "each quest brings a new friend home")
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
 	check(int(Save.data["gems"]) == Content.STAGES.size() * 6, "every right answer earns a crystal")
 	await walking()
@@ -100,9 +100,22 @@ func _ready() -> void:
 	await time_limit()
 	await pairs()
 	no_repeats()
+	numbers()
 	await sounds()
 	await progress()
 	main.home()
+	await shot("choose")
+	await press("2")
+	check(main.screen.name == "World" and main.world_index == 1, "the 2 key opens the numbers")
+	await shot("numbers")
+	await press("1")
+	check(main.screen.stage_index == Content.COUNT, "and 1 starts with counting")
+	main._unhandled_key_input(escape())
+	check(main.screen.name == "World", "Escape goes back to the numbers")
+	main._unhandled_key_input(escape())
+	check(main.screen.name == "Home", "and then to the castle")
+	await press("1")
+	await shot("letters")
 	await press("2")
 	check(main.screen.name.begins_with("Quest") and main.screen.stage_index == Content.ORDER[1], "the 2 key opens the second quest")
 	check(Save.unlocked(3), "finishing a stage opens the next")
@@ -121,7 +134,7 @@ func _ready() -> void:
 	check(button.text == "Grown-ups: hold" and button.get_node("Fill").size.x == 0, "letting go starts again")
 	button.button_down.emit()
 	check(await wait_until(func(): return main.screen.name == "GrownUps"), "the grown-ups screen opens")
-	check(main.screen.keys[0] == "sound_a" and main.screen.keys[1] == "sound_b" and main.screen.chips.has("name_z"), "letters are in alphabetical order, with their names")
+	check(main.screen.keys[0] == "sound_a" and main.screen.keys[1] == "sound_b" and main.screen.chips.has("name_z") and main.screen.chips.has("sound_nk") and main.screen.chips.has("num_90"), "letters are in alphabetical order, with their names")
 	check(main.screen.index == 0, "recording starts at the first sound without one")
 	await shot("grownups")
 	main.home()
@@ -162,7 +175,7 @@ func content() -> void:
 	check(World.gap_in("cat", 0) == 0 and World.gap_in("cat", 1) == 2 and World.gap_in("cat", 2) == 1, "the gap can be first, last or middle")
 	check(World.gap_in("duck", 1) == 1 and World.gap_in("shell", 0) == 2, "letters that share a sound are never left out")
 	check(Content.all_words().all(func(word): return [0, 1, 2].all(func(kind): return World.gap_in(word, kind) >= 0)), "every word has a letter to leave out")
-	check(Content.ORDER.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
+	check(Content.ORDER.size() + Content.NUMBER_ORDER.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
 	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
 	check(Content.sounds_in("shell") == ["sound_sh", "sound_e", "sound_l"] and Content.sounds_in("duck")[-1] == "sound_k", "two letters can make one sound")
 	for order in Content.ORDERS.values():
@@ -552,11 +565,114 @@ func decorating() -> void:
 	await get_tree().process_frame
 	Save.data = before
 
+func escape() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	return event
+
+func numbers() -> void:
+	var World := load("res://scripts/numbers_world.gd")
+	check(Content.number_keys(342) == ["num_300", "num_and", "num_40", "num_2"] and Content.number_keys(100) == ["num_100"] and Content.number_keys(13) == ["num_13"] and Content.number_keys(20) == ["num_20"], "any number can be spoken")
+	var wrong := []
+	for stage in Content.NUMBER_ORDER:
+		for group in Content.NUMBER_SETS[Content.STAGES[stage]["id"]]:
+			for item in group:
+				main.play(stage)
+				var world = main.screen
+				Save.data["unlock_all"] = true
+				world.start_question()
+				world.things.clear()
+				world.worth.clear()
+				world.item = item
+				world.call("ask_" + world.kind)
+				var right := sum_of(stage, item, world)
+				var counted := 0
+				for value in world.worth.slice(0, world.things.size()):
+					counted += value
+				if world.target != str(right) or not world.cards.has(world.target) or world.cards.size() != (2 if stage == Content.COMPARE else 4):
+					wrong.append("%s %s: %s" % [world.kind, item, world.cards.keys()])
+				# What she counts must come to the answer, or counting would teach her the wrong thing.
+				if world.things and counted != right:
+					wrong.append("%s %s counts to %d" % [world.kind, item, counted])
+				for thing in world.things:
+					if not Rect2(250, 0, 780, 320).encloses(Rect2(thing.position, thing.size)):
+						wrong.append("%s %s spills out" % [world.kind, item])
+						break
+				for key in world.question + world.ending:
+					if Voice.stream_for(key) == null:
+						wrong.append(key)
+	Save.data["unlock_all"] = false
+	check(wrong.is_empty(), "every number question is right, and counts up to its answer %s" % [wrong.slice(0, 8)])
+	var muddled := []
+	for number in range(0, 1000):
+		for stage in [Content.COUNT, Content.TENS, Content.HUNDREDS]:
+			if (stage == Content.COUNT and number > 20) or (stage == Content.TENS and (number < 10 or number > 100)) or (stage == Content.HUNDREDS and number < 100):
+				continue
+			var options: Array = World.choices(number, stage)
+			var begins := options.any(func(one): return options.any(func(two): return one != two and str(two).begins_with(str(one))))
+			if options.size() != 4 or options.count(number) != 1 or begins:
+				muddled.append([number, options])
+	check(muddled.is_empty(), "there are always four different numbers to choose from %s" % [muddled.slice(0, 5)])
+	main.home()
+
+## The answer, worked out separately from the game.
+func sum_of(stage: int, item: String, world) -> int:
+	var parts := item.replace("v", " ").replace("/", " ").replace("+", " ").replace("-", " ").split(" ", false)
+	var a := int(parts[0])
+	var b := int(parts[1]) if parts.size() > 1 else 1
+	match stage:
+		Content.COMPARE: return mini(a, b) if "say_fewer" in world.question else maxi(a, b)
+		Content.CHANGE: return a + 1 if "+" in item else a - 1
+		Content.BONDS: return b - a
+		Content.ADD: return a + b
+		Content.TAKE: return a - b
+	return a
+
+func number_quest(index: int) -> void:
+	var world = main.screen
+	var title: String = Content.STAGES[index]["id"]
+	await shot(title)
+	if world.things:
+		var touch := InputEventMouseButton.new()
+		touch.pressed = true
+		world.things[0].gui_input.emit(touch)
+		check(world.counted.size() == 1 and Voice.last_played.begins_with("num_"), title + ": touching something counts it")
+	for text in world.cards.keys():
+		if text != world.target and world.mistakes < 2:
+			if index == Content.COMPARE:
+				await press(str(world.cards.keys().find(text) + 1))
+			else:
+				for figure in text:
+					await press(figure)
+	check(world.step == 0 and world.helped, title + ": wrong numbers don't move on, and help comes")
+	await shot(title + "_help")
+	while world.step < world.STEPS:
+		var before: int = world.step
+		if index == Content.COMPARE:
+			await press(str(world.cards.keys().find(world.target) + 1))
+		else:
+			for figure in world.target:
+				await press(figure)
+		if world.step == before:
+			check(false, title + ": typing %s answers it" % world.target)
+			return
+		if world.step in [2, 3]:
+			await shot("%s_right_%d" % [title, world.step])
+		if not await wait_until(func(): return not world.busy or int(Save.data["rounds"][index]) > 0):
+			check(false, title + ": the next question arrives")
+			return
+	check(await wait_until(func(): return int(Save.data["rounds"][index]) == 1), title + ": the quest can be finished")
+	await shot(title + "_done")
+
 func quest(index: int) -> void:
 	main.play(index)
 	await get_tree().process_frame
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
+	if index in Content.NUMBER_ORDER:
+		await number_quest(index)
+		return
 	await shot(title)
 	if index == Content.READ:
 		check(world.prompt().all(func(key): return key.begins_with("sound_")), "read: the word is sounded out, never told")
@@ -622,7 +738,7 @@ func quest(index: int) -> void:
 	if index == Content.STORY:
 		world.get_node("Finished").pressed.emit()
 		await get_tree().process_frame
-		check(main.screen.name == "Home", "Finished goes back to the castle")
+		check(main.screen.name == "World" and main.world_index == 0, "Finished goes back to the letters")
 	if index != Content.STORY:
 		await press(" ")
 		check(main.screen.stage_index == Content.ORDER[Content.ORDER.find(index) + 1] or not Save.unlocked(Content.ORDER[Content.ORDER.find(index) + 1]), title + ": space carries on to the next quest")

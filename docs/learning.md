@@ -55,6 +55,21 @@ quests in between. *Big letters* matches small letters with their capitals. *Fir
 *Missing letter* leaves one letter out of a spoken word: the first, then the last, then the middle. *Read and find* gives a word to read
 and three pictures to choose from. The game sounds the word out if asked, but doesn't say it until the picture is found.
 
+## Numbers
+
+The number quests follow the order of units that schools using Power Maths often follow in Reception: numbers to 5, comparing, changing by one,
+making 5, numbers to 10, adding to 10, making 10, taking away, counting on and back, then numbers to 20. Questling is not connected with, or approved by, Power Maths.
+
+- **By the end of Reception**, the goal in England is a deep understanding of numbers to 10, seeing up to 5 without counting,
+  knowing the pairs that make 5 (and some that make 10) by heart, and counting past 20. [12] Quests 1 to 7 are built around that.
+- **Tens and hundreds come later at school.** The national curriculum counts and writes numbers to 100 in Year 1, splits them into tens and ones in Year 2, and reaches
+  hundreds, tens and ones in Year 3. [13] Those two quests are for children who are keen, and there is no hurry.
+- **Things first, figures second.** Every sum is shown with pictures to count, and the figures sit underneath. The + and − signs are Year 1 work. [13]
+- **Pictures schools use.** Dice patterns, frames of five and ten, a number line, and squares, rods and cubes for hundreds, tens and ones.
+- **Wrong choices are believable ones**: a number close by, 14 with 40, or 63 with 36.
+
+What helps most is counting real things: stairs, peas, socks. Ask "how many?" and "how many if I eat one?"
+
 ## What goes well alongside it
 
 1. **Read together every day.** Nothing here replaces a bedtime story.
@@ -78,3 +93,5 @@ and three pictures to choose from. The game sounds the word out if asked, but do
 9. Department for Education (2020), [Early years apps approved to help families kick start learning at home](https://www.gov.uk/government/news/early-years-apps-approved-to-help-families-kick-start-learning-at-home).
 10. Hertfordshire County Council, [typing programmes list](https://www.hertfordshire.gov.uk/microsites/local-offer/media-library/documents/resource-area-documents/spld-typing-programmes.pdf).
 11. Oxford University Press, [Read Write Inc. Phonics parent booklet](https://cdn.oxfordowl.co.uk/2023/08/22/11/09/45/3cc75e81-24ae-4f2b-8179-91a47e2afe00/rwi_RPhO_PIB1_PageOrder.pdf) (2023).
+12. Department for Education, [Early learning goal: Number](https://help-for-early-years-providers.education.gov.uk/support-for-practitioners/eyfs-profile-assessment-support/number-early-learning-goal), and the numerical patterns goal in the [early years framework](https://www.gov.uk/government/publications/early-years-foundation-stage-framework--2).
+13. Department for Education, [National curriculum: mathematics programmes of study](https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study/national-curriculum-in-england-mathematics-programmes-of-study).
