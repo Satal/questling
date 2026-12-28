@@ -135,7 +135,7 @@ func content() -> void:
 		for friend in Look.friends():
 			if not Look.has_picture("friend_" + friend):
 				missing.append(theme + "/friend_" + friend)
-			if theme == "princess" and Look.leap(friend) == null:
+			if Look.leap(friend) == null:
 				missing.append(theme + "/friend_" + friend + "_jump")
 	Look.use("princess")
 	check(missing.is_empty(), "every word, sound and theme picture exists %s" % [missing])

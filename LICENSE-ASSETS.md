@@ -5,7 +5,8 @@ Copyright © 2026 Satal. All rights reserved, except as set out below.
 ## What this covers
 
 - Princess Wren, her friends and her world, including their names, looks and descriptions
-- Everything in `themes/princess/`
+- The astronaut hero, the red panda and their world, including their looks and descriptions
+- Everything in `themes/princess/` and `themes/astronaut/`
 - Everything in `stories/`, and the spoken story lines in `assets/audio/line_*.wav`
 - The word pictures in `assets/words/`
 - `assets/icon.png`, and the pictures and character descriptions in `docs/`

@@ -41,6 +41,22 @@ Three of her friends have names in the stories, chosen because they can be sound
 | Sky | #CDE9F2 |
 | Meadow | #9CC77A |
 
+## Character bible: the astronaut
+
+A ten-year-old space explorer in the same style and proportions as Wren. Cheerful, clever and careful.
+
+| Feature | Always |
+|---|---|
+| Skin | Light brown |
+| Eyes | Dark brown, behind round grey glasses |
+| Hair | Short, black and messy |
+| Suit | Sky blue spacesuit with sunny yellow panels, silver neck ring |
+| Belt | Brown tool belt with pouches |
+| Hands and feet | Sky blue gloves and boots |
+| Helmet | Clear round bubble, carried under one arm when standing still |
+
+His first friend is a red panda cub in a white spacesuit with leaf green panels.
+
 ## Theme image list
 
 | File | Picture | Background |
@@ -59,6 +75,7 @@ Three of her friends have names in the stories, chosen because they can be sound
 | `cloud_1.png`, `cloud_2.png` | Needed with `home_front.png`. A large and a small cloud | transparent |
 | `background_1.png` to `background_3.png` | Optional. A scene for each later quest: stream, crystal cave, castle garden | full scene, 16:9 |
 | `friend_*.png` | Friends to meet: fox, owl, hedgehog, dragon, unicorn, rabbit, squirrel, badger, fawn, duckling, mouse, bear | transparent |
+| `friend_*_jump.png` | The same friend in mid-leap, drawn to the same scale | transparent |
 | `deco_*.png` | Things to put in the castle garden: flag, rose, lamp, pond, kite, tent, swing, pony | transparent |
 | `word_*.png` | Treasure word pictures: crown, queen, dress, ring | transparent |
 

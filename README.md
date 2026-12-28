@@ -65,7 +65,7 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 - **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle) or *m a s d t* (as in Read Write Inc.).
 - **Set a daily time limit.** It starts at 30 minutes and can be 10 to 60, or off. A quest is never cut short: once it ends, the
   castle says "See you tomorrow!" Only time spent playing counts, and you can add ten minutes for today.
-- **Change the theme.** Astronaut and dinosaur themes are there with simple stand-in pictures for now.
+- **Change the theme.** Play as Princess Wren or as an astronaut who meets a red panda. A dinosaur theme is there too, with simple stand-in pictures for now.
 
 ## Tips for playing together
 
@@ -133,8 +133,8 @@ If you build your own version, give it its own name and characters.
 Made with other people's work:
 
 - **Font:** Andika, SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
-- **Emoji pictures:** used for buttons and the astronaut and dinosaur themes. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
+- **Emoji pictures:** used for buttons and the dinosaur theme. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
-- **Princess Wren pictures:** made with Google Gemini.
+- **Princess Wren and astronaut pictures:** made with Google Gemini.
 - **Word pictures and Wren's walk:** made with ChatGPT.
 - **Story pictures:** made with Manus.
