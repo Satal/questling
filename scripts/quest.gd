@@ -156,11 +156,16 @@ func finish() -> void:
 	var write := to_write()
 	add_child(Ui.label(write, 80 if write.length() < 4 else int(300.0 / write.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
 	# Stopping is always as easy as carrying on.
-	var choices := [["Finished", func(): closed.emit(), "accent"], ["Again", func(): again.emit(stage_index), "tile_0"]]
+	var choices := [["Finished", "✓ Finished", func(): closed.emit(), "accent"], ["Again", "↻ Play again", func(): again.emit(stage_index), "tile_0"]]
 	if next_stage() >= 0:
-		choices.append(["Next", onwards, "tile_1"])
-	var left := 640.0 - (choices.size() * 300.0 - 40.0) / 2
+		choices.append(["Next", "→ Next game", onwards, "tile_1"])
+	var left := 640.0 - (choices.size() * 320.0 - 40.0) / 2
 	for i in choices.size():
-		var choice := Ui.button(choices[i][0], 40, Rect2(left + i * 300, 560, 260, 110), choices[i][1], Look.color(choices[i][2]))
+		var choice := Ui.button("", 36, Rect2(left + i * 320, 560, 280, 110), choices[i][2], Look.color(choices[i][3]))
 		choice.name = choices[i][0]
 		add_child(choice)
+		# The next game's name goes underneath, so a grown-up can see what is coming.
+		var onward: bool = choices[i][0] == "Next"
+		choice.add_child(Ui.label(choices[i][1], 36, Rect2(0, 6, 280, 64) if onward else Rect2(0, 0, 280, 110)))
+		if onward:
+			choice.add_child(Ui.label(Content.STAGES[next_stage()]["title"], 24, Rect2(0, 62, 280, 40)))

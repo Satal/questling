@@ -735,6 +735,9 @@ func quest(index: int) -> void:
 	check(await wait_until(func(): return int(Save.data["rounds"][index]) == 1), title + ": the quest can be finished")
 	await shot(title + "_done")
 	check(world.has_node("Finished") and world.has_node("Again"), title + ": she can always choose to stop")
+	if world.next_stage() >= 0:
+		var names: Array = world.get_node("Next").get_children().map(func(part): return part.text)
+		check(Content.STAGES[world.next_stage()]["title"] in names, title + ": the next game is named on its button")
 	if index == Content.STORY:
 		world.get_node("Finished").pressed.emit()
 		await get_tree().process_frame
