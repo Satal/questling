@@ -159,20 +159,22 @@ static func word_key(word: String) -> String:
 	return "word_" + word.to_lower()
 
 ## Everything a grown-up can record, most useful first.
-static func voice_keys(theme_words: Array = [], order := "satpin") -> Array[String]:
+static func voice_keys(theme_words: Array = []) -> Array[String]:
 	var out: Array[String] = []
-	for letter in ORDERS[order]["letters"]:
+	var letters: Array = LETTERS.duplicate()
+	letters.sort() # grown-ups look for a letter alphabetically, whatever order school teaches them in
+	for letter in letters:
 		out.append("sound_" + letter)
 	for pair in PAIRS:
 		if sound_key(pair) not in out:
 			out.append(sound_key(pair))
+	for letter in letters:
+		out.append("name_" + letter)
 	for word in theme_words + all_words() + TRICKY + story_words():
 		if word_key(word) not in out:
 			out.append(word_key(word))
 	for phrase in PHRASES:
 		out.append(phrase)
-	for letter in LETTERS:
-		out.append("name_" + letter)
 	for story in STORIES:
 		for i in STORIES[story].size():
 			out.append("line_%s_%d" % [story, i])

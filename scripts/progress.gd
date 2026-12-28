@@ -9,13 +9,15 @@ const TRICKY := Color("F2A98F")
 const NEW := Color("E8E2D6")
 
 func _ready() -> void:
+	var letters := Save.letters().duplicate()
+	letters.sort()
 	name = "Progress"
 	add_child(Ui.panel(Rect2(40, 16, 1200, 690)))
 	add_child(Ui.label("Progress", 40, Rect2(40, 20, 1200, 60)))
 	add_child(Ui.button("Back", 26, Rect2(1070, 28, 150, 54), func(): closed.emit(), Look.color("accent")))
 	add_child(Ui.button("Print a practice sheet", 24, Rect2(60, 28, 300, 54), print_sheet, Look.color("tile_1")))
-	grid("Knows the sound", "letters", Save.letters() + Content.PAIRS, 92)
-	grid("Finds the key", "keys", Save.letters(), 262)
+	grid("Knows the sound", "letters", letters + Content.PAIRS, 92)
+	grid("Finds the key", "keys", letters, 262)
 	var key := [["Knows it", KNOWN], ["Learning", LEARNING], ["Tricky at the moment", TRICKY], ["Not met yet", NEW]]
 	for i in key.size():
 		add_child(Ui.panel(Rect2(64 + i * 250, 430, 26, 26), key[i][1], 6))

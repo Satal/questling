@@ -89,11 +89,22 @@ func home() -> void:
 	add_grown_ups_button(page)
 	show_screen(page, "home")
 
+const HOLD := 2.0 # seconds, so a child does not wander in
+
 func add_grown_ups_button(page: Control) -> void:
-	var grown := Ui.button("Grown-ups: hold", 20, Rect2(20, 20, 210, 54), func(): pass)
-	grown.button_down.connect(func(): holding = true; hold_time = 0.0)
-	grown.button_up.connect(func(): holding = false)
-	page.add_child(grown)
+	var button := Ui.button("Grown-ups: hold", 20, Rect2(20, 20, 210, 54), func(): pass)
+	button.name = "GrownUpsButton"
+	# Fills up while it is held, so you can see it is working and how long is left.
+	var fill := Ui.panel(Rect2(26, 43, 0, 5), Look.color("accent").darkened(0.35), 2)
+	fill.name = "Fill"
+	button.add_child(fill)
+	button.button_down.connect(func(): holding = true; hold_time = 0.0)
+	button.button_up.connect(func(): holding = false; show_hold(button))
+	page.add_child(button)
+
+func show_hold(button: Button) -> void:
+	button.text = "Opening in %d..." % maxi(1, ceili(HOLD - hold_time)) if holding else "Grown-ups: hold"
+	button.get_node("Fill").size.x = 158.0 * minf(1.0, hold_time / HOLD) if holding else 0.0
 
 func _input(_event: InputEvent) -> void:
 	since_input = 0.0
@@ -106,8 +117,10 @@ func _process(delta: float) -> void:
 		Save.play_time(delta)
 	if holding:
 		hold_time += delta
-		if hold_time > 2.0:
+		if hold_time > HOLD:
 			grown_ups()
+		elif screen.has_node("GrownUpsButton"):
+			show_hold(screen.get_node("GrownUpsButton"))
 
 func grown_ups() -> void:
 	var page := preload("res://scripts/grownups.gd").new()

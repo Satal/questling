@@ -112,9 +112,14 @@ func _ready() -> void:
 		main.home()
 		await get_tree().process_frame
 		await shot("theme_" + theme)
-	main.grown_ups()
-	await get_tree().process_frame
-	check(main.screen.name == "GrownUps", "the grown-ups screen opens")
+	var button: Button = main.screen.get_node("GrownUpsButton")
+	button.button_down.emit()
+	check(await wait_until(func(): return button.text == "Opening in 1..."), "holding the grown-ups button counts down")
+	button.button_up.emit()
+	check(button.text == "Grown-ups: hold" and button.get_node("Fill").size.x == 0, "letting go starts again")
+	button.button_down.emit()
+	check(await wait_until(func(): return main.screen.name == "GrownUps"), "the grown-ups screen opens")
+	check(main.screen.keys[0] == "sound_a" and main.screen.keys[1] == "sound_b" and main.screen.chips.has("name_z"), "letters are in alphabetical order, with their names")
 	check(main.screen.index == 0, "recording starts at the first sound without one")
 	await shot("grownups")
 	main.home()
@@ -130,7 +135,7 @@ func content() -> void:
 		for letter in word:
 			if letter not in Content.LETTERS:
 				missing.append(word + ":" + letter)
-	for key in Content.voice_keys(Look.theme_words(), "masdt"):
+	for key in Content.voice_keys(Look.theme_words()):
 		if Voice.stream_for(key) == null:
 			missing.append(key)
 	for theme in Look.available():
