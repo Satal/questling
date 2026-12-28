@@ -20,6 +20,7 @@ const WORD_SETS: Array = [
 	["van", "web", "fox", "box"],
 	["jam", "jet", "mug", "mop", "fan", "zip", "bin", "rug"],
 	["ship", "fish", "duck", "sock", "king", "moth", "wing", "chick", "shell"],
+	["frog", "drum", "crab", "nest", "hand", "milk", "plum", "belt"],
 ]
 
 ## Common words that can't be sounded out yet. One new one at a time, always spoken whole.

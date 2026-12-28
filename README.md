@@ -141,5 +141,5 @@ Made with other people's work:
 - **Emoji pictures:** used for buttons and the dinosaur theme. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren and astronaut pictures:** made with Google Gemini.
-- **Word pictures and Wren's walk:** made with ChatGPT, and some word pictures with Google Gemini.
-- **Story pictures:** made with Manus.
+- **Word pictures and Wren's walk:** made with ChatGPT, and some word pictures with Google Gemini and Manus.
+- **Story pictures and some of the scenes:** made with Manus.

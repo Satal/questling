@@ -54,6 +54,14 @@ fan 🪭
 zip 🤐
 bin 🗑️
 rug 🟫
+frog 🐸
+drum 🥁
+crab 🦀
+nest 🪺
+hand ✋
+milk 🥛
+plum 🫐
+belt 🥋
 W
 wait
 emoji 🔊 assets/speaker.png 256
