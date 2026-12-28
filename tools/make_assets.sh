@@ -62,6 +62,30 @@ hand ✋
 milk 🥛
 plum 🫐
 belt 🥋
+pot 🍲
+cap 🧢
+tin 🥫
+mat 🟫
+rat 🐀
+tub 🛁
+bun 🥯
+hut 🛖
+hug 🫂
+lid 🥏
+bib 🎽
+peg 🪝
+gem 💎
+wig 💇
+yak 🐂
+jug 🫗
+shed 🏚️
+rock 🪨
+lock 🔒
+bell 🔔
+doll 🪆
+tent ⛺
+slug 🐌
+twig 🌿
 W
 wait
 emoji 🔊 assets/speaker.png 256
@@ -129,6 +153,8 @@ say say_shapes "These are all the same letter" 140
 say say_capital "Find the big letter" 140
 say say_first "What sound does it start with?" 140
 say say_missing "Which letter is missing?" 140
+say say_talk "Listen to the sounds. Which word do they make?" 140
+say say_visit "Who shall we visit?" 140
 say say_read "Read the word. Then find the picture." 140
 
 units=(zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty)

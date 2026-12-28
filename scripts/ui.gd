@@ -64,6 +64,17 @@ static func button(text: String, size: int, rect: Rect2, action: Callable, fill 
 	node.pressed.connect(action)
 	return node
 
+## Lights up the part of a word being heard, then all of it when the whole word is said.
+static func light(parts: Array, place: int) -> void:
+	for i in parts.size():
+		for node in parts[i]:
+			if not is_instance_valid(node):
+				continue # the word has left the screen while its sounds were still playing
+			var on := place == i or place == parts.size()
+			node.add_theme_color_override("font_color", Color("C2571A") if on else INK)
+			if on:
+				bounce(node, 1.2)
+
 static func bounce(node: Control, amount := 1.15) -> void:
 	node.pivot_offset = node.size / 2
 	var tween := node.create_tween()

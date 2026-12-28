@@ -16,6 +16,8 @@ Sources were last read in December 2026. Corrections are welcome: please open an
 | What we know | What Questling does about it |
 |---|---|
 | Schools in England teach reading through phonics: children say the sounds of the letters, then blend them into a word. [1] | Letters are sounds first. As each letter is typed, the next sound is spoken, and the whole word comes at the end. |
+| Putting sounds together takes time. In one widely used table, most children can pick out a word's first sound at about 5½, and blend two or three sounds at about 6. [14] | "Sound talk" is practice by ear alone, with nothing to read or type. Middle letters wait until the ends of a word are easy. Nobody is behind because they can't do these yet. |
+| In a small study, beginners learnt to read words better when the sounds ran together ("sssaaannn") than when there were gaps between them. [15] | The gaps between sounds are short, and close up if a word is tricky. When a word is finished, its letters light up one by one, then the whole word is said. |
 | Children should not have to guess words from pictures. [1] | In "Type what you see", the picture only appears once the word has been typed. |
 | Words for practice should use only letters the child has been taught. [1] | The first word sets use only the first letters taught. Each set opens after the one before. |
 | Children read best from sentences made of sounds and words they already know. [1] | "Finish the story" uses only short words that can be sounded out, plus a few tricky ones. |
@@ -52,7 +54,9 @@ says the whole word and spells it with letter names. The few that can be sounded
 
 **Small steps between letters and words.** Knowing the letter sounds and spelling a whole word are a long way apart, so there are
 quests in between. *Big letters* matches small letters with their capitals. *First sounds* asks which sound a spoken word starts with.
-*Missing letter* leaves one letter out of a spoken word: the first, then the last, then the middle. *Read and find* gives a word to read
+*Sound talk* says the sounds of a word and asks for its picture. The first words start with sounds that can be stretched, such as *sun* and *map*.
+*Missing letter* leaves out the first or last letter of a spoken word. The middle one only goes missing once both ends of that word have been found, and
+its vowels are easy to tell apart: *i* is never offered beside *e*. If it is tricky, the game sounds the word out with a light on each letter and on the empty box. *Read and find* gives a word to read
 and three pictures to choose from. The game sounds the word out if asked, but doesn't say it until the picture is found.
 
 ## Numbers
@@ -74,7 +78,7 @@ What helps most is counting real things: stairs, peas, socks. Ask "how many?" an
 
 1. **Read together every day.** Nothing here replaces a bedtime story.
 2. **Write by hand.** Big letters in chalk, sand or bath foam count too.
-3. **Play with sounds out loud.** "I spy something beginning with sss." "Can you find your c-oa-t?"
+3. **Play with sounds out loud.** "I spy something beginning with sss." "Can you find your c-oa-t?" Your voice can run the sounds together, which a game can't do as well.
 4. **Use the school's reading books** and ask which sounds they are working on.
 5. **Try other tools.** [Teach Your Monster](https://www.teachyourmonster.org/) covers the first two years of phonics
    and was on the Department for Education's 2020 list of approved early years apps. [9] For touch typing later on,
@@ -95,3 +99,5 @@ What helps most is counting real things: stairs, peas, socks. Ask "how many?" an
 11. Oxford University Press, [Read Write Inc. Phonics parent booklet](https://cdn.oxfordowl.co.uk/2023/08/22/11/09/45/3cc75e81-24ae-4f2b-8179-91a47e2afe00/rwi_RPhO_PIB1_PageOrder.pdf) (2023).
 12. Department for Education, [Early learning goal: Number](https://help-for-early-years-providers.education.gov.uk/support-for-practitioners/eyfs-profile-assessment-support/number-early-learning-goal), and the numerical patterns goal in the [early years framework](https://www.gov.uk/government/publications/early-years-foundation-stage-framework--2).
 13. Department for Education, [National curriculum: mathematics programmes of study](https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study/national-curriculum-in-england-mathematics-programmes-of-study).
+14. Reading Rockets, [The development of phonological skills](https://www.readingrockets.org/topics/developmental-milestones/articles/development-phonological-skills). An American table of the ages by which 80 to 90% of children have each skill.
+15. Gonzalez-Frey and Ehri (2020), [summary of a study of connected and separate sounds](https://www.readingrockets.org/research-by-topic/connected-phonation-more-effective-segmented-phonation-teaching-beginning-readers).

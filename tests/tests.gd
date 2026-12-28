@@ -56,7 +56,7 @@ func damaged_save() -> void:
 	check(int(Save.data["stars"]) == 0, "no save at all starts fresh")
 	var old := Save.defaults()
 	old["rounds"] = [2, 2, 1, 1, 0]
-	for key in ["capitals", "first", "missing", "read"]:
+	for key in ["capitals", "first", "missing", "read", "talk", "gaps", "visiting"]:
 		old.erase(key)
 	Save.data = old
 	Save.store()
@@ -100,6 +100,10 @@ func _ready() -> void:
 	await time_limit()
 	await pairs()
 	no_repeats()
+	await missing_letters()
+	await sound_talk()
+	await book()
+	await friends_again()
 	numbers()
 	await sounds()
 	await progress()
@@ -172,9 +176,18 @@ func content() -> void:
 	Look.use("princess")
 	check(missing.is_empty(), "every word, sound and theme picture exists %s" % [missing])
 	var World := preload("res://scripts/letters_world.gd")
-	check(World.gap_in("cat", 0) == 0 and World.gap_in("cat", 1) == 2 and World.gap_in("cat", 2) == 1, "the gap can be first, last or middle")
-	check(World.gap_in("duck", 1) == 1 and World.gap_in("shell", 0) == 2, "letters that share a sound are never left out")
-	check(Content.all_words().all(func(word): return [0, 1, 2].all(func(kind): return World.gap_in(word, kind) >= 0)), "every word has a letter to leave out")
+	check(World.gap_in("cat", "first") == 0 and World.gap_in("cat", "last") == 2 and World.gap_in("cat", "middle") == 1, "the gap can be first, last or middle")
+	check(World.gap_in("duck", "last") == -1 and World.gap_in("shell", "first") == -1, "letters that share a sound are never left out")
+	check(World.gap_in("ant", "middle") == -1 and World.gap_in("frog", "middle") == -1 and World.gap_in("ship", "middle") == 2, "a middle gap is always the vowel of a three-sound word")
+	var gappy: Array = []
+	for group in Content.gap_sets():
+		check(group.size() > 0, "no set is without a letter to leave out")
+		gappy.append_array(group)
+	check(gappy.all(func(word): return World.gap_in(word, "first") >= 0 and World.gap_in(word, "last") >= 0), "either end of those words can be left out")
+	for vowel in Content.FAR_VOWELS:
+		check(vowel not in Content.FAR_VOWELS[vowel] and Content.FAR_VOWELS[vowel].size() == 2, "a middle %s has two other vowels beside it" % vowel)
+	for group in Content.TALK_SETS:
+		check(group.all(func(word): return word in Content.all_words() and Content.parts_of(word).size() == 3), "sound talk words have a picture and three sounds")
 	check(Content.ORDER.size() + Content.NUMBER_ORDER.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
 	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
 	check(Content.sounds_in("shell") == ["sound_sh", "sound_e", "sound_l"] and Content.sounds_in("duck")[-1] == "sound_k", "two letters can make one sound")
@@ -338,6 +351,133 @@ func no_repeats() -> void:
 			check(same.is_empty(), "%s: every answer in a quest is a different letter %s" % [kind, same])
 		Save.data[kind] = kept
 	main.home()
+
+## First and last letters to begin with. A middle one only comes for a word whose ends she already knows.
+func missing_letters() -> void:
+	var kept: Dictionary = Save.data.duplicate(true)
+	Save.data["missing"] = {}
+	Save.data["gaps"] = {}
+	var middles := func():
+		var out := []
+		for game in 30:
+			main.play(Content.MISSING)
+			out.append(main.screen.plan.filter(func(item): return item.ends_with(":middle")))
+		return out
+	check(middles.call().all(func(found): return found.is_empty()), "missing: no middle letters to start with")
+	for word in ["pin", "map", "dog"]:
+		for end in [":first", ":last"]:
+			Save.record("gaps", word + end, true)
+	var some: Array = middles.call()
+	check(some.all(func(found): return found.size() == 2) and some.all(func(found): return found.all(func(item): return item.get_slice(":", 0) in ["pin", "map", "dog"])), "missing: then two middles, from words she knows both ends of")
+	Save.record("gaps", "pin:middle", false)
+	check(middles.call().all(func(found): return found.size() == 1), "missing: only one while a middle is still tricky")
+	var fair := true
+	for game in 30:
+		main.play(Content.MISSING)
+		for i in 6:
+			main.screen.step = i
+			if i:
+				main.screen.ask()
+			for other in main.screen.cards:
+				fair = fair and (other == main.screen.target or other in Content.FAR_VOWELS.get(main.screen.target, []) or not Content.near(other, main.screen.target))
+			fair = fair and main.screen.cards.size() == 3
+	check(fair, "missing: the other letters never sound or look like the answer")
+	main.play(Content.MISSING)
+	main.screen.plan = ["pig:middle", "pig:last", "ant:last", "map:first", "dog:last", "tap:first"]
+	main.screen.ask()
+	await shot("middle")
+	check(main.screen.target == "i" and "e" not in main.screen.cards, "missing: p_g asks for i, and never offers e")
+	await press("z")
+	check(main.screen.lit.size() == 3 and Voice.queue.back() == "word_pig", "missing: help sounds the word out, one box at a time")
+	await get_tree().create_timer(2.0).timeout
+	await shot("middle_help")
+	await press("i")
+	await shot("middle_right")
+	check(main.screen.lit.size() == 3 and main.screen.card.slots[1].text == "i", "missing: the finished word is put together again")
+	var letters: Array = main.screen.lit
+	main.screen.finish()
+	check(main.screen.lit.is_empty(), "missing: nothing is left to light up once the quest is over")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Ui.light(letters, 0)
+	check(not is_instance_valid(letters[0][0]), "and letters that have gone are left alone")
+
+	main.home()
+	Save.data = kept
+
+func sound_talk() -> void:
+	var kept: Dictionary = Save.data["talk"].duplicate(true)
+	Save.data["talk"] = {}
+	var easy := true
+	for game in 30:
+		main.play(Content.TALK)
+		var target: String = main.screen.target
+		easy = easy and target in Content.TALK_SETS[0] and main.screen.cards.keys().all(func(other): return other == target or (other[0] != target[0] and Content.parts_of(other)[1] != Content.parts_of(target)[1]))
+	check(easy, "sound talk starts with stretchy sounds and three very different words")
+	var world = main.screen
+	check(Voice.gap > 0.0 and world.prompt() == Content.sounds_in(world.target), "the sounds come one at a time")
+	var wrong: Array = world.cards.keys().filter(func(other): return other != world.target)
+	world.answer(wrong[0])
+	check(Voice.gap == 0.0 and "word_" + world.target not in Voice.queue, "after a mistake they run closer together")
+	world.answer(wrong[1])
+	check(Voice.queue.back() == "word_" + world.target and world.helped, "and then the word is said")
+	Save.data["talk"] = kept
+	main.home()
+
+func book() -> void:
+	main.my_book()
+	await get_tree().process_frame
+	var page = main.screen
+	await shot("book_sounds")
+	page.get_node("s").pressed.emit()
+	check(page.lit.size() == 1, "touching a sound says it")
+	page.turn(1)
+	await shot("book_words")
+	var words: Array = page.pages[page.page].filter(Save.in_book)
+	check(words.size() > 0 and page.pages[page.page].all(func(word): return page.has_node(word) == Save.in_book(word)), "the book has only the words she has read")
+	page.get_node(words[0]).pressed.emit()
+	check(page.lit.size() == Content.sounds_in(words[0]).size() and Voice.queue.back() == Content.word_key(words[0]), "touching a word sounds it out and then says it")
+	await get_tree().create_timer(1.0).timeout
+	await shot("book_lit")
+	var kept: Dictionary = Save.data.duplicate(true)
+	for word in Content.all_words() + Look.treasure_words() + Content.TRICKY:
+		Save.record("words_see", word, true)
+	main.my_book()
+	check(main.screen.pages.size() == Content.WORD_SETS.size() + 3, "a full book has a page for every set")
+	for i in main.screen.pages.size() - 1:
+		main.screen.turn(1)
+		check(main.screen.get_children().filter(func(node): return node is Button).all(func(node): return Rect2(0, 0, 1280, 720).encloses(node.get_rect())), "every word fits on page %d" % i)
+		await shot("book_full_%d" % i)
+	main._unhandled_key_input(escape())
+	check(main.screen.name == "Home", "Escape closes the book")
+	Save.data = {}
+	Save.data = kept
+
+func friends_again() -> void:
+	var kept: Dictionary = Save.data.duplicate(true)
+	Save.data["friends"] = {"princess": Look.friends().duplicate()}
+	main.open_world(0)
+	check(main.screen.has_node("Visiting"), "with every friend met, she can choose who to visit")
+	await shot("world_visit")
+	main.visit()
+	await get_tree().process_frame
+	await shot("visit")
+	main.screen.get_node("owl").pressed.emit()
+	check(main.screen.name == "World" and Save.visiting("princess") == "owl", "choosing the owl goes back to the quests")
+	await shot("world_owl")
+	main.play(0)
+	check(main.screen.friend == "owl" and not main.screen.new_friend, "and the owl is waiting")
+	Save.visit("princess", "")
+	var seen := {}
+	for i in 60:
+		main.play(0)
+		seen[main.screen.friend] = true
+	check(seen.size() > 3, "or a surprise friend comes")
+	Save.data["friends"] = {"princess": ["fox"]}
+	main.open_world(0)
+	check(not main.screen.has_node("Visiting"), "until then new friends come by themselves")
+	main.home()
+	Save.data = kept
 
 func sounds() -> void:
 	Save.data["music"] = true
@@ -694,16 +834,17 @@ func quest(index: int) -> void:
 		await number_quest(index)
 		return
 	await shot(title)
-	if index == Content.READ:
-		check(world.prompt().all(func(key): return key.begins_with("sound_")), "read: the word is sounded out, never told")
-		check(world.cards.size() == 3 and world.cards.has(world.target), "read: three pictures, one of them right")
+	if index in [Content.READ, Content.TALK]:
+		check(world.prompt().all(func(key): return key.begins_with("sound_")), title + ": the word is sounded out, never told")
+		check(world.cards.size() == 3 and world.cards.has(world.target), title + ": three pictures, one of them right")
 	if index == Content.MISSING:
+		check(world.cards.size() == 3 and world.cards.has(world.target), "missing: three letters to choose from")
 		check(world.card.slots[world.gap].text == "" and not world.card.picture.visible, "missing: one letter is left out")
 	if index == 2:
 		check(not world.card.picture.visible and world.prompt()[0].begins_with("sound_"), "see: the picture and the word are not given away")
 	# A wrong key must not move her on, and a second one brings help.
 	var bad := "z" if world.wanted() != "z" else "x"
-	if index == Content.READ:
+	if index in [Content.READ, Content.TALK]:
 		# Here the choices are numbered pictures.
 		for i in world.cards.size():
 			if world.cards.keys()[i] != world.target:
@@ -727,7 +868,7 @@ func quest(index: int) -> void:
 			check(world.target in Look.treasure_words(), "see: step %d is a treasure word (%s)" % [world.step + 1, world.target])
 			check(not world.card.picture.visible, "see: a treasure word keeps its picture for the end")
 			await shot("treasure_%d" % world.step)
-		if index == Content.READ:
+		if index in [Content.READ, Content.TALK]:
 			await press(str(world.cards.keys().find(world.target) + 1))
 		elif index in world.PICKING and index != Content.KNOW:
 			for letter in world.target:

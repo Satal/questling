@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -94,6 +94,24 @@ func meet(theme_id: String, friend: String) -> void:
 	if friend not in friends_met(theme_id):
 		data["friends"][theme_id] = friends_met(theme_id) + [friend]
 		store()
+
+## Words she has read or spelt by herself belong in her book.
+func in_book(word: String) -> bool:
+	return ["words_see", "words_hear", "read"].any(func(kind): return entry(kind, word)["right"] > 0)
+
+## Who waits at the end of a quest once everybody has been met: the friend she chose, or a surprise.
+func visiting(theme_id: String) -> String:
+	var met := friends_met(theme_id)
+	var chosen: String = data["visiting"].get(theme_id, "")
+	return chosen if chosen in met else met.pick_random() if met else ""
+
+func visit(theme_id: String, friend: String) -> void:
+	data["visiting"][theme_id] = friend
+	store()
+
+## Middle letters are the hardest to hear, so a word's middle waits until its first and last letters have been found.
+func middle_ready(word: String) -> bool:
+	return entry("gaps", word + ":first")["streak"] > 0 and entry("gaps", word + ":last")["streak"] > 0
 
 ## Play time for today. It starts again at midnight by this computer's clock.
 ## How long she took to find a letter on the keyboard, kept as a total and a count for each letter and day.

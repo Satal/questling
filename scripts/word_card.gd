@@ -30,7 +30,26 @@ func setup(new_word: String, texture: Texture2D, seen: bool, sounded := true) ->
 		add_child(Ui.panel(Rect2(start + 4, 230, part.length() * pitch - 23, 8), Ui.INK, 4))
 		at += part.length()
 
+## The letters in groups, one for each sound: "duck" is d, u, ck.
+func sounds() -> Array:
+	var out := []
+	var at := 0
+	for part in Content.parts_of(word):
+		out.append(slots.slice(at, at + part.length()))
+		at += part.length()
+	return out
+
+## An empty box where a letter is missing.
+func leave_out(index: int) -> void:
+	slots[index].text = ""
+	var hole := Ui.panel(Rect2(Vector2(6, 14), slots[index].size - Vector2(12, 28)), Color(Look.color("accent"), 0.6), 16)
+	hole.name = "Hole"
+	hole.show_behind_parent = true
+	slots[index].add_child(hole)
+
 func fill(index: int) -> void:
 	slots[index].text = word[index]
+	if slots[index].has_node("Hole"):
+		slots[index].get_node("Hole").visible = false
 	slots[index].modulate.a = 1.0
 	Ui.bounce(slots[index])

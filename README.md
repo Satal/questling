@@ -24,12 +24,13 @@ The game opens with a choice: **Letters** or **Numbers**.
 | 1 | **Know the letters** | Hear a sound, pick the letter |
 | 2 | **Big letters** | See a small letter, pick its capital |
 | 3 | **First sounds** | See and hear a word, such as *dog*, and pick the sound it starts with |
-| 4 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
-| 5 | **Missing letter** | Hear a word and type the one letter that is missing |
-| 6 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
-| 7 | **Read and find** | Read a word, then pick its picture from three |
-| 8 | **Type what you hear** | Hear a word and spell it from its sounds |
-| 9 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
+| 4 | **Sound talk** | Hear the sounds of a word, such as *s, u, n*, and pick its picture. No reading and no typing |
+| 5 | **Missing letter** | Hear a word and pick the letter that is missing, from three. First and last letters come before middle ones |
+| 6 | **Find the key** | See a letter, press it. New letters arrive a few at a time |
+| 7 | **Type what you see** | Sound out a word and type it. The picture is the reward. Every quest also has two "treasure words", such as *princess*, and one tricky word, such as *the* or *said* |
+| 8 | **Read and find** | Read a word, then pick its picture from three |
+| 9 | **Type what you hear** | Hear a word and spell it from its sounds |
+| 10 | **Finish the story** | Read a tiny story, one line at a time, and type the last word of each line. Stories about Wren end with a picture to enjoy |
 
 ### Numbers
 
@@ -53,6 +54,10 @@ Touching the pictures counts them aloud. Answers can be clicked or typed with th
 
 Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. Finishing quests opens new ones, and each ends with something to write on paper.
+
+**My words** is a book that fills up with every word your child has read or spelt without help. Touching a word sounds it out, then says it.
+
+Each of the first quests ends by meeting a new friend. Once they have all been met, your child can choose who to **visit** next, or leave it as a surprise.
 
 ![Typing the word map, with part of the keyboard lit up as a hint](docs/screenshot-word.png)
 
@@ -112,10 +117,11 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 | Key | Does |
 |---|---|
 | 1 or 2 | Choose Letters or Numbers on the home screen |
-| 1 to 9 | Start a quest from its page |
+| 1 to 9, and 0 for the tenth | Start a quest from its page |
+| Left and right | Turn the pages of *My words* |
 | 0 to 9 | Type the answer in a number quest |
 | 1 or 2 | Choose a group in *More or fewer* |
-| 1 to 3 | Choose a picture in *Read and find* |
+| 1 to 3 | Choose a picture in *Sound talk* and *Read and find* |
 | Space | Carry on after finishing a quest |
 | Escape | Back a screen |
 | F11 | Full screen on or off |

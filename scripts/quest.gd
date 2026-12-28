@@ -20,7 +20,9 @@ var task := Control.new()
 var hero: TextureRect
 var cards := {}
 var gems: Array[TextureRect] = []
-var friend := "" # who is waiting at the end of this quest, if anyone is left to meet
+var friend := "" # who is waiting at the end of this quest
+var new_friend := false # and whether this is the first time they meet
+var lit: Array = [] # letters that light up as their sounds are heard
 var finished := false
 var asked: Array = []
 
@@ -30,7 +32,11 @@ func _ready() -> void:
 	for who in Look.friends():
 		if who not in Save.friends_met(Look.id):
 			friend = who
+			new_friend = true
 			break
+	if friend == "":
+		friend = Save.visiting(Look.id)
+	Voice.started.connect(func(place): Ui.light(lit, place))
 	var waiting := "friend_" + friend if friend else "goal"
 	add_child(Ui.picture(Look.picture(waiting), Rect2(1100, 332, 160, 170) if friend else Rect2(1060, 286, 210, 220)))
 	for i in STEPS:
@@ -53,8 +59,17 @@ func ask() -> void:
 func prompt() -> Array:
 	return []
 
+## `parts` are the letters for each sound, to light up while they are heard.
+func speak(keys: Array, gap := 0.0, parts: Array = []) -> void:
+	lit = parts
+	Voice.say(keys, gap)
+
+func prompt_gap() -> float:
+	return 0.0
+
 ## Clears the last question away.
 func start_question() -> void:
+	lit = []
 	for child in task.get_children():
 		task.remove_child(child)
 		child.queue_free()
@@ -65,7 +80,7 @@ func start_question() -> void:
 	hero.texture = Look.picture("hero_idle")
 
 func add_listen_button(rect: Rect2) -> Button:
-	var button := Ui.button("", 30, rect, func(): Voice.say(prompt()), Look.color("accent"))
+	var button := Ui.button("", 30, rect, func(): speak(prompt(), prompt_gap()), Look.color("accent"))
 	button.add_child(Ui.picture(load("res://assets/speaker.png"), Rect2(rect.size * 0.18, rect.size * 0.64)))
 	task.add_child(button)
 	return button
@@ -76,12 +91,16 @@ func next_from(kind: String, pool: Array) -> String:
 	asked.append(chosen)
 	return chosen
 
-func celebrate(words: Array, pause := 0.7) -> void:
+const SOUND_GAP := 0.12 # seconds between sounds: long enough to tell them apart, short enough to run together
+
+func celebrate(words: Array, pause := 0.7, parts: Array = []) -> void:
 	busy = true
 	step += 1
 	Save.earn(1)
 	Voice.effect("chime")
-	Voice.say(words)
+	speak(words, SOUND_GAP if parts else 0.0, parts)
+	if parts:
+		pause = maxf(pause, Voice.length_of(words, SOUND_GAP) + 0.1)
 	var frames := Look.walk_frames()
 	var tween := create_tween()
 	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.8).set_trans(Tween.TRANS_SINE)
@@ -91,6 +110,8 @@ func celebrate(words: Array, pause := 0.7) -> void:
 
 ## `place` counts crystals along the path. Her legs follow the ground she covers, so her feet never slide.
 func walk(place: float, frames: Array[Texture2D]) -> void:
+	if finished:
+		return
 	hero.position.x = 20.0 + place * 160.0
 	hero.texture = frames[int(fposmod(place, 1.0) * frames.size()) % frames.size()]
 
@@ -120,19 +141,24 @@ func before_finish() -> void:
 func end_scene() -> Texture2D:
 	return null
 
+## Words read for the first time in this quest.
+func new_words() -> Array:
+	return []
+
 func to_write() -> String:
 	return target
 
 func finish() -> void:
 	finished = true
+	lit = []
 	before_finish()
 	Save.finish_round(stage_index)
-	if friend:
+	if new_friend:
 		Save.meet(Look.id, friend)
 	for child in get_children():
 		child.queue_free()
 	Voice.effect("finished")
-	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
+	Voice.say(["say_well_done", "say_friend", "say_write"] if new_friend else ["say_well_done", "say_write"])
 	var scene := end_scene()
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
 	add_child(met)
@@ -149,6 +175,12 @@ func finish() -> void:
 		var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
 		add_child(gem)
 		Ui.bounce(gem, 1.6)
+		var fresh := new_words().slice(0, 4)
+		if fresh:
+			add_child(Ui.panel(Rect2(40, 20, 240 + fresh.size() * 86, 96)))
+			add_child(Ui.label("New in my book", 26, Rect2(50, 20, 210, 96)))
+			for i in fresh.size():
+				add_child(Ui.picture(Look.word_picture(fresh[i]), Rect2(266 + i * 86, 28, 80, 80)))
 	# Writing by hand teaches letters better than typing does, so every quest ends with a pencil.
 	var paper := Vector2(895, 328) if scene else Vector2(545, 250)
 	add_child(Ui.panel(Rect2(paper, Vector2(190, 216))))

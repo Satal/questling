@@ -66,9 +66,11 @@ func show_letters() -> void:
 	grid("Knows the sound", "letters", letters + Content.PAIRS, 92)
 	grid("Finds the key", "keys", letters, 262)
 	colour_key(424)
-	paragraph("Mixed up most: " + mixups(), 470, 60)
-	paragraph("Words read: " + words("words_see"), 536, 76)
-	paragraph("Words spelt from sound: " + words("words_hear"), 616, 76)
+	paragraph("Mixed up most: " + mixups(), 456, 36)
+	paragraph("Sounds put together by ear: " + words("talk"), 492, 64)
+	paragraph("Missing letters found: " + gaps(), 556, 36)
+	paragraph("Words read: " + words("words_see"), 592, 64)
+	paragraph("Words spelt from sound: " + words("words_hear"), 656, 42)
 	finding_times()
 
 ## One bar for each of the last days she played "Find the key". The small numbers on the letters above are averages over the last three.
@@ -118,7 +120,7 @@ func grid(title: String, kind: String, items: Array, top: float) -> void:
 			add_child(Ui.label("%.0fs" % seconds, 13, Rect2(spot.position + Vector2(30, 36), Vector2(32, 20))))
 
 func paragraph(text: String, top: float, height: float) -> void:
-	var node := Ui.label(text, 22, Rect2(64, top, 630, height))
+	var node := Ui.label(text, 20, Rect2(64, top, 630, height))
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	node.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -136,6 +138,10 @@ static func mixups() -> String:
 	if all.is_empty():
 		return "nothing yet"
 	return ",   ".join(all.slice(0, 6).map(func(m): return "%s (%d)" % [m[1], m[0]]))
+
+## How many first, last and middle letters she has found. Middles are the hardest, and come last.
+static func gaps() -> String:
+	return ",   ".join(["first", "last", "middle"].map(func(kind): return "%s %d" % [kind, Save.data["gaps"].keys().filter(func(item): return item.ends_with(":" + kind) and Save.entry("gaps", item)["right"] > 0).size()]))
 
 static func words(kind: String) -> String:
 	var known: Array = Save.data[kind].keys().filter(func(word): return Save.entry(kind, word)["right"] > 0)

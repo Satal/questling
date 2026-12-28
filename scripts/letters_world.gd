@@ -3,7 +3,9 @@ extends "res://scripts/quest.gd"
 
 const KEY_HINT_SECONDS := 5.0
 ## Quests answered by choosing a card. The rest are typed.
-const PICKING := [Content.KNOW, Content.CAPITAL, Content.FIRST, Content.READ]
+const PICKING := [Content.KNOW, Content.CAPITAL, Content.FIRST, Content.READ, Content.TALK, Content.MISSING]
+## The ones where the cards are pictures.
+const PICTURES := [Content.READ, Content.TALK]
 ## Quests where a whole word is typed, one letter at a time.
 const SPELLING := [Content.SEE, Content.HEAR, Content.STORY]
 
@@ -19,7 +21,9 @@ var last_treasure := ""
 var last_tricky := ""
 var buffer := "" # letters typed so far towards a two-letter sound
 var story := ""
-var plan: Array = [] # the words for a whole quest, where they are chosen together
+var plan: Array = [] # the questions for a whole quest, where they are chosen together
+var reading: Array = [] # the letters of a word to read, one group for each sound
+var first_read: Array = []
 var line: Label
 
 func get_ready() -> void:
@@ -29,38 +33,62 @@ func get_ready() -> void:
 	if stage_index == Content.STORY:
 		story = Save.next_story()
 	if stage_index in [Content.FIRST, Content.MISSING]:
-		plan = varied_words()
+		plan = varied_plan()
 
 ## Six different words can still have the same answer again and again: pin, pan and pig all start with p. So these
 ## quests are planned as a whole, keeping the plan with the most different letters and none twice running.
-func varied_words() -> Array:
-	var kind := "first" if stage_index == Content.FIRST else "missing"
-	var pool := Save.word_pool(kind)
-	if stage_index == Content.FIRST:
-		# The words are only heard here, so later ones can be borrowed when there are too few first letters.
-		for group in Content.WORD_SETS:
-			if different(pool.map(func(text): return Content.parts_of(text)[0])) >= STEPS:
-				break
-			pool.append_array(group.filter(func(text): return text not in pool))
+func varied_plan() -> Array:
+	var kind := "first" if stage_index == Content.FIRST else "gaps"
+	var choices := first_choices() if stage_index == Content.FIRST else gap_choices()
 	var best: Array = []
 	var fewest := INF
 	for attempt in 80:
+		var chosen: Array = []
 		var words: Array = []
 		var answers: Array = []
 		var repeats := 0
 		for place in STEPS:
-			var unused := pool.filter(func(text): return answer_in(text, place) not in answers)
-			words.append(Save.pick(kind, unused if unused.any(func(text): return text not in words) else pool, words))
-			var letter := answer_in(words[-1], place)
+			var new_words: Array = choices[place].filter(func(item): return item.get_slice(":", 0) not in words)
+			var new_letters := new_words.filter(func(item): return answer_in(item) not in answers)
+			chosen.append(Save.pick(kind, new_letters if new_letters else new_words if new_words else choices[place]))
+			words.append(chosen[-1].get_slice(":", 0))
+			var letter := answer_in(chosen[-1])
 			if letter in answers:
 				repeats += 10 if letter == answers[-1] else 1
 			answers.append(letter)
 		if repeats < fewest:
 			fewest = repeats
-			best = words
+			best = chosen
 		if fewest == 0:
 			break
 	return best
+
+## What could be asked at each place in "First sounds".
+func first_choices() -> Array:
+	var pool := Save.word_pool("first")
+	# The words are only heard here, so later ones can be borrowed when there are too few first letters.
+	for group in Content.WORD_SETS:
+		if different(pool.map(answer_in)) >= STEPS:
+			break
+		pool.append_array(group.filter(func(text): return text not in pool))
+	var out := []
+	for place in STEPS:
+		out.append(pool)
+	return out
+
+## What could be left out at each place in "Missing letter": first and last letters, with a middle one now and then
+## for words whose ends she has already found. Only one middle while they are still tricky, and never to finish on.
+func gap_choices() -> Array:
+	var pool := Save.open_sets("missing", Content.gap_sets())
+	var middles := pool.filter(func(text): return gap_in(text, "middle") >= 0 and Save.middle_ready(text)).map(func(text): return text + ":middle")
+	var tricky := middles.any(func(item): return Save.tried("gaps", item) and Save.entry("gaps", item)["streak"] == 0)
+	var out := []
+	for place in STEPS:
+		if middles and (place == 2 or (place == 4 and middles.size() > 1 and not tricky)):
+			out.append(middles)
+		else:
+			out.append(pool.map(func(text): return text + (":first" if place % 2 == 0 else ":last")))
+	return out
 
 static func different(letters: Array) -> int:
 	var seen := {}
@@ -68,9 +96,10 @@ static func different(letters: Array) -> int:
 		seen[letter] = true
 	return seen.size()
 
-## The letter or sound to find when this word is asked at this place in the quest.
-func answer_in(text: String, place: int) -> String:
-	return Content.parts_of(text)[0] if stage_index == Content.FIRST else text[gap_in(text, place / 2)]
+## The letter or sound to find: "pig" asks for its first sound, "pig:last" for the letter left out at the end.
+static func answer_in(item: String) -> String:
+	var text := item.get_slice(":", 0)
+	return text[gap_in(text, item.get_slice(":", 1))] if ":" in item else Content.parts_of(text)[0]
 
 func ask() -> void:
 	start_question()
@@ -89,6 +118,7 @@ func ask() -> void:
 		Content.FIRST: ask_first()
 		Content.MISSING: ask_missing()
 		Content.READ: ask_read()
+		Content.TALK: ask_talk()
 		_: ask_word()
 	busy = false
 	var intro: Array = [Content.STAGES[stage_index]["say"]] if step == 0 else []
@@ -96,9 +126,13 @@ func ask() -> void:
 	var quiet := (stage_index == 2 and not told_whole() and step >= 2) or stage_index == 4
 	if quiet:
 		# Then only the first sound, to start her off. A story waits for her to read it.
-		Voice.say(intro + ([] if stage_index == 4 else [cue()]))
+		speak(intro + ([] if stage_index == 4 else [cue()]))
 	else:
-		Voice.say(intro + prompt())
+		speak(intro + prompt(), prompt_gap())
+
+## The sounds of a word come one after another, so a little quiet between them helps at first.
+func prompt_gap() -> float:
+	return SOUND_GAP if stage_index in PICTURES and mistakes == 0 and not helped else 0.0
 
 func prompt() -> Array:
 	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
@@ -106,8 +140,8 @@ func prompt() -> Array:
 		return [line_key()]
 	if stage_index == Content.SEE and not told_whole():
 		return Content.sounds_in(target)
-	if stage_index == Content.READ:
-		return Content.sounds_in(target) # never the whole word: reading it is the point
+	if stage_index in PICTURES:
+		return Content.sounds_in(target) # never the whole word: working it out is the point
 	if word:
 		return [Content.word_key(word)]
 	return [Content.word_key(target)] if stage_index in SPELLING else [Content.sound_key(target)]
@@ -130,12 +164,16 @@ func add_letter_cards(shape := 0) -> void:
 		var extra: String = (Content.PAIRS if pair else Content.LETTERS).pick_random()
 		if extra not in options and not Content.same_sound(extra, target):
 			options.append(extra)
+	add_cards(options, shape)
+
+func add_cards(options: Array, shape := 0) -> void:
+	var pair := target in Content.PAIRS
 	options.shuffle()
 	for i in options.size():
 		var letter: String = options[i]
 		var face: Font = ThemeDB.fallback_font if shape == 1 else Look.letter_font
 		var text := letter.to_upper() if shape == 2 else letter
-		var choice := Ui.button(text, 96 if pair else 110, Rect2(250 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
+		var choice := Ui.button(text, 96 if pair else 110, Rect2(652.5 - options.size() * 102.5 + i * 205, 510, 180, 180), answer.bind(letter), Ui.CREAM, face)
 		task.add_child(choice)
 		cards[letter] = choice
 
@@ -150,7 +188,7 @@ func ask_capital() -> void:
 ## Hearing the first sound in a word comes before reading or spelling the whole of it.
 func ask_first() -> void:
 	word = plan[step]
-	target = answer_in(word, step)
+	target = answer_in(word)
 	task.add_child(Ui.panel(Rect2(500, 30, 280, 270)))
 	task.add_child(Ui.picture(Look.word_picture(word), Rect2(530, 50, 220, 230)))
 	add_listen_button(Rect2(805, 115, 100, 100))
@@ -158,28 +196,40 @@ func ask_first() -> void:
 
 ## One letter to find in a word that is spoken whole. First letters are easiest to hear, then last, then middle.
 func ask_missing() -> void:
-	word = plan[step]
-	gap = gap_in(word, step / 2)
-	target = answer_in(word, step)
+	var kind: String = plan[step].get_slice(":", 1)
+	word = plan[step].get_slice(":", 0)
+	gap = gap_in(word, kind)
+	target = word[gap]
 	card = preload("res://scripts/word_card.gd").new()
 	card.setup(word, Look.word_picture(word), true)
 	card.picture.visible = false
 	for i in word.length():
 		card.slots[i].modulate.a = 1.0
-	card.slots[gap].text = ""
+	card.leave_out(gap)
 	task.add_child(card)
 	listen = add_listen_button(Rect2(card.left + 70, 110, 100, 100))
+	# Three letters to choose from that sound nothing like each other, so she can listen without a trick.
+	var others: Array = Content.FAR_VOWELS[target].duplicate() if kind == "middle" else []
+	var spare: Array = Save.letters().filter(func(letter): return letter not in "aeiou" or target in "aeiou")
+	spare.shuffle()
+	for letter in spare:
+		if others.size() < 2 and letter != target and not Content.near(letter, target) and not others.any(func(other): return Content.near(letter, other)):
+			others.append(letter)
+	add_cards([target] + others)
 
-## Which letter to leave out: 0 for the first, 1 for the last, 2 for one in the middle. Letters that share a sound
-## with a neighbour stay in, because one of them can't be heard alone.
-static func gap_in(text: String, kind: int) -> int:
-	var alone: Array[int] = []
-	var at := 0
-	for part in Content.parts_of(text):
-		if part.length() == 1:
-			alone.append(at)
-		at += part.length()
-	return alone[[0, alone.size() - 1, alone.size() / 2][kind]]
+## Which letter to leave out: the first, the last or the vowel in the middle of a three-sound word. -1 if there is
+## no such letter, because letters that share a sound with a neighbour can't be heard alone.
+static func gap_in(text: String, kind: String) -> int:
+	var parts := Content.parts_of(text)
+	match kind:
+		"first": return 0 if parts[0].length() == 1 else -1
+		"last": return text.length() - 1 if parts[-1].length() == 1 else -1
+	return parts[0].length() if parts.size() == 3 and parts[1] in Content.FAR_VOWELS else -1
+
+## The word sounded out with a light moving along it, the empty box included: help that lets her hear the answer
+## without being told it.
+func sound_it_out() -> void:
+	speak(Content.sounds_in(word) + [Content.word_key(word)], SOUND_GAP, card.sounds())
 
 ## A word to read, and three pictures. Nothing says the word until she has found it.
 func ask_read() -> void:
@@ -187,16 +237,41 @@ func ask_read() -> void:
 	var pitch := 120.0
 	var wide := target.length() * pitch + 60
 	task.add_child(Ui.panel(Rect2(640 - wide / 2, 60, wide, 190)))
-	for i in target.length():
-		task.add_child(Ui.label(target[i], 120, Rect2(640 - wide / 2 + 30 + i * pitch, 70, pitch, 160)))
+	reading = []
+	var at := 0
+	for part in Content.parts_of(target):
+		reading.append([])
+		for letter in part:
+			var face := Ui.label(letter, 120, Rect2(640 - wide / 2 + 30 + at * pitch, 70, pitch, 160))
+			task.add_child(face)
+			reading[-1].append(face)
+			at += 1
 	add_listen_button(Rect2(640 + wide / 2 + 20, 105, 100, 100))
 	# One of the wrong pictures starts with the same letter when it can, so the whole word has to be read.
+	add_picture_cards(true)
+
+## Sounds to put together by ear, with no letters to read and nothing to type. A friend says them.
+func ask_talk() -> void:
+	target = next_from("talk", Save.open_sets("talk", Content.TALK_SETS))
+	task.add_child(Ui.panel(Rect2(500, 30, 280, 270)))
+	task.add_child(Ui.picture(Look.picture("friend_" + friend if friend else "hero_idle"), Rect2(530, 50, 220, 230)))
+	add_listen_button(Rect2(805, 115, 100, 100))
+	# Three very different words until she has managed this one, then one that starts the same.
+	add_picture_cards(Save.entry("talk", target)["streak"] > 0)
+
+## The right picture and two others, numbered so they can be chosen from the keyboard.
+func add_picture_cards(same_start: bool) -> void:
 	var others: Array = Content.all_words().filter(func(other): return other != target and not Content.look_alike(other, target))
 	others.shuffle()
-	var twins: Array = others.filter(func(other): return other[0] == target[0])
-	var options: Array = [target] + twins.slice(0, 1)
+	var parts := Content.parts_of(target)
+	var first := others.filter(func(other): return other[0] == target[0]) if same_start else []
+	var options: Array = [target] + first.slice(0, 1)
+	if not same_start:
+		others = others.filter(func(other):
+			var its := Content.parts_of(other)
+			return its.size() == 3 and other[0] != target[0] and its[1] != parts[1] and its[-1] != parts[-1])
 	for other in others:
-		if options.size() < 3 and other not in options:
+		if options.size() < 3 and other not in options and not options.any(func(option): return Content.look_alike(other, option)):
 			options.append(other)
 	options.shuffle()
 	for i in options.size():
@@ -259,7 +334,7 @@ func told_whole() -> bool:
 
 ## The next letter to type, spoken.
 func cue() -> String:
-	return Content.sound_key(target) if stage_index == Content.MISSING else Content.cue(target, typed, not told_whole())
+	return Content.cue(target, typed, not told_whole())
 
 func wanted() -> String:
 	return target[typed].to_lower() if stage_index in SPELLING else target
@@ -273,7 +348,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			onwards()
 		return
 	var letter := char(event.unicode).to_lower()
-	if stage_index == Content.READ:
+	if stage_index in PICTURES:
 		# The pictures are numbered, so this quest can be played from the keyboard too.
 		var number := letter.to_int() - 1
 		if number >= 0 and number < cards.size() and not cards.values()[number].disabled:
@@ -331,27 +406,37 @@ func wrong(letter: String) -> void:
 	if keyboard or mistakes >= HINT_AFTER_WRONG:
 		help()
 	Voice.effect("soft")
-	Voice.say([cue()] if typing_a_word() else prompt())
+	say_again()
 
-func typing_a_word() -> bool:
-	return stage_index in SPELLING or stage_index == Content.MISSING
+## The question once more, with a little more help than before.
+func say_again() -> void:
+	if stage_index in SPELLING:
+		speak([cue()])
+	elif stage_index == Content.MISSING:
+		sound_it_out()
+	elif stage_index == Content.TALK and mistakes >= HINT_AFTER_WRONG:
+		speak(prompt() + [Content.word_key(target)])
+	else:
+		speak(prompt(), prompt_gap())
 
 func help() -> void:
 	if keyboard:
 		if keyboard.narrow(wanted()):
 			helped = true
-			if stage_index == Content.MISSING:
-				card.slots[gap].text = target
-				card.slots[gap].modulate.a = 0.3
-			elif stage_index >= 3:
+			if stage_index >= 3:
 				card.slots[typed].text = wanted()
 	elif target in cards:
 		helped = true
 		Ui.bounce(cards[target], 1.25)
 
 func right_in_new() -> void:
-	var kind: String = {Content.CAPITAL: "capitals", Content.FIRST: "first", Content.MISSING: "missing", Content.READ: "read"}[stage_index]
-	Save.record(kind, word if word else target, mistakes == 0 and not helped)
+	var kind: String = {Content.CAPITAL: "capitals", Content.FIRST: "first", Content.MISSING: "missing", Content.READ: "read", Content.TALK: "talk"}[stage_index]
+	var alone := mistakes == 0 and not helped
+	if stage_index == Content.READ:
+		note_first(target, alone)
+	Save.record(kind, word if word else target, alone)
+	if stage_index == Content.MISSING:
+		Save.record("gaps", plan[step], alone)
 	for choice in cards:
 		if choice != target:
 			cards[choice].visible = false
@@ -364,14 +449,23 @@ func right_in_new() -> void:
 			celebrate([Content.sound_key(target), Content.word_key(word)], 1.6)
 		Content.MISSING:
 			card.fill(gap)
-			keyboard.clear()
 			card.picture.visible = true
 			listen.visible = false
 			Ui.bounce(card.picture, 1.3)
-			celebrate([Content.word_key(word)], 1.6)
+			celebrate(Content.sounds_in(word) + [Content.word_key(word)], 1.6, card.sounds())
 		Content.READ:
 			Ui.bounce(cards[target], 1.25)
+			celebrate(Content.sounds_in(target) + [Content.word_key(target)], 1.6, reading)
+		Content.TALK:
+			Ui.bounce(cards[target], 1.25)
 			celebrate([Content.word_key(target)], 1.6)
+
+func note_first(text: String, alone: bool) -> void:
+	if alone and text not in first_read and not Save.in_book(text):
+		first_read.append(text)
+
+func new_words() -> Array:
+	return first_read
 
 func right_in_word() -> void:
 	card.fill(typed)
@@ -379,8 +473,9 @@ func right_in_word() -> void:
 	mistakes = 0
 	keyboard.clear()
 	if typed < target.length():
-		Voice.say([cue()])
+		speak([cue()])
 		return
+	note_first(target, word_mistakes == 0 and not helped)
 	Save.record(word_kind(), target, word_mistakes == 0 and not helped)
 	card.picture.visible = true
 	listen.visible = stage_index != 3 # there the picture takes its place
@@ -388,8 +483,11 @@ func right_in_word() -> void:
 	if stage_index == 4:
 		line.text = Content.STORIES[story][step] + "."
 		celebrate([line_key()], 2.8)
-	else:
+	elif told_whole():
 		celebrate([Content.word_key(target)], 1.6)
+	else:
+		# Every word ends with its sounds running together, so she keeps hearing how it is done.
+		celebrate(Content.sounds_in(target) + [Content.word_key(target)], 1.6, card.sounds())
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:
@@ -421,4 +519,4 @@ func _process(delta: float) -> void:
 		waited = 0.0
 		if stage_index not in PICKING:
 			help()
-		Voice.say([cue()] if typing_a_word() else prompt())
+		say_again()

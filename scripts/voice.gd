@@ -1,6 +1,8 @@
 extends Node
 ## Plays a grown-up's recording when there is one, then a stand-in made on this computer, then the built-in computer voice.
 
+signal started(place: int) # which of the things to say is being heard now, counting from 0
+
 var folder := "user://recordings"
 var made_folder := "user://generated" # lines made elsewhere, for example by a voice model. Optional.
 var speaker := AudioStreamPlayer.new()
@@ -13,6 +15,8 @@ var tune := "" # the music this screen asks for
 var playing_tune := ""
 var places := {} # where each tune had got to, so it carries on rather than starting again
 var effect_until := 0
+var place := -1
+var gap := 0.0 # quiet between one thing and the next
 
 const MUSIC := -14.0 # decibels: well under the voice
 const MUSIC_UNDER_VOICE := -24.0
@@ -26,7 +30,7 @@ func _ready() -> void:
 	add_child(music)
 	add_child(pause)
 	pause.one_shot = true
-	pause.timeout.connect(speaker.play)
+	pause.timeout.connect(_play)
 	music.volume_db = SILENT
 	effects.volume_db = -10.0
 	speaker.finished.connect(_next)
@@ -48,26 +52,41 @@ func stream_for(key: String) -> AudioStream:
 	var built_in := "res://assets/audio/%s.wav" % key
 	return load(built_in) if ResourceLoader.exists(built_in) else null
 
-func say(keys: Array) -> void:
+func say(keys: Array, quiet_between := 0.0) -> void:
 	pause.stop()
 	queue.assign(keys)
+	place = -1
+	gap = quiet_between
 	_next()
+
+func _play() -> void:
+	speaker.play()
+	started.emit(place)
+
+## How many seconds it takes to say all of these.
+func length_of(keys: Array, quiet_between := 0.0) -> float:
+	var total := 0.0
+	for key in keys:
+		var stream := stream_for(key)
+		total += stream.get_length() if stream else 0.0
+	return total + quiet_between * maxi(0, keys.size() - 1)
 
 func _next() -> void:
 	if queue.is_empty():
 		return
 	last_played = queue.pop_front()
+	place += 1
 	var stream := stream_for(last_played)
 	if stream == null:
 		_next()
 		return
 	speaker.stream = stream
 	# A sound effect never covers a letter or a word.
-	var wait := (effect_until - Time.get_ticks_msec()) / 1000.0
+	var wait := maxf((effect_until - Time.get_ticks_msec()) / 1000.0, gap if place > 0 else 0.0)
 	if wait > 0.0:
 		pause.start(wait)
 	else:
-		speaker.play()
+		_play()
 
 func effect(key: String) -> void:
 	if not Save.data["effects"]:

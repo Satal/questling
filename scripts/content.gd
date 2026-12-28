@@ -16,11 +16,21 @@ const PAIRS: Array[String] = ["sh", "th", "ch", "qu", "ng", "nk", "ck"]
 const WORD_SETS: Array = [
 	["ant", "pin", "pan", "tap", "map", "dog", "pig"],
 	["cat", "cup", "sun", "bus", "nut", "bag", "bug", "bat"],
+	["pot", "cap", "tin", "mat", "rat", "tub", "bun"],
 	["hat", "hen", "bed", "net", "pen", "egg", "leg", "log"],
-	["van", "web", "fox", "box"],
+	["hut", "hug", "lid", "bib", "peg", "gem"],
+	["van", "web", "fox", "box", "wig", "yak", "jug"],
 	["jam", "jet", "mug", "mop", "fan", "zip", "bin", "rug"],
-	["ship", "fish", "duck", "sock", "king", "moth", "wing", "chick", "shell"],
-	["frog", "drum", "crab", "nest", "hand", "milk", "plum", "belt"],
+	["ship", "fish", "duck", "sock", "shed", "rock", "lock", "king", "moth", "wing", "chick", "shell", "bell", "doll"],
+	["frog", "drum", "crab", "nest", "hand", "milk", "plum", "belt", "tent", "slug", "twig"],
+]
+
+## Words to put together by ear alone. The first ones start with a sound that can be stretched, which is easiest.
+const TALK_SETS: Array = [
+	["sun", "map", "net", "leg", "fan", "mop"],
+	["mug", "van", "log", "zip", "rug", "nut", "mat", "rat", "lid"],
+	["fish", "ship", "shed", "rock", "lock", "cat", "dog", "hat", "bed", "pig", "bus", "hen"],
+	["pot", "cap", "bag", "tub", "jam", "web", "wig", "yak", "gem", "hug", "duck", "king", "peg", "bun"],
 ]
 
 ## Common words that can't be sounded out yet. One new one at a time, always spoken whole.
@@ -50,6 +60,7 @@ const STAGES: Array[Dictionary] = [
 	{"id": "bonds", "title": "Make 5 and 10"},
 	{"id": "add", "title": "Adding"},
 	{"id": "take", "title": "Taking away"},
+	{"id": "talk", "title": "Sound talk", "say": "say_talk"},
 ]
 const KNOW := 0
 const KEYS := 1
@@ -69,9 +80,10 @@ const HUNDREDS := 14
 const BONDS := 15
 const ADD := 16
 const TAKE := 17
+const TALK := 18
 
-## Easiest first: letters, then sounds inside words, then whole words, then sentences.
-const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, KEYS, MISSING, SEE, READ, HEAR, STORY]
+## Easiest first: letters, then hearing the sounds inside words, then whole words, then sentences.
+const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, TALK, MISSING, KEYS, SEE, READ, HEAR, STORY]
 ## Counting, then changing by one and making 5, then adding and taking away: the order many Reception classes follow.
 const NUMBER_ORDER: Array[int] = [COUNT, COMPARE, CHANGE, BONDS, ADD, TAKE, NEXT, TENS, HUNDREDS]
 ## What to choose from on opening the game. Each has its own page of quests.
@@ -80,7 +92,7 @@ const WORLDS: Array[Dictionary] = [
 	{"id": "numbers", "title": "Numbers", "face": "123", "order": NUMBER_ORDER},
 ]
 ## The quest to finish before each one opens. The new ones branch off, so nobody's open quests ever close.
-const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, KEYS: KNOW, MISSING: KEYS, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR,
+const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, TALK: KNOW, KEYS: KNOW, MISSING: KNOW, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR,
 	COMPARE: COUNT, CHANGE: COUNT, BONDS: CHANGE, ADD: BONDS, TAKE: ADD, NEXT: COUNT, TENS: NEXT, HUNDREDS: TENS}
 
 ## Which page a quest is on.
@@ -121,6 +133,8 @@ const PHRASES := {
 	"say_capital": "Find the big letter",
 	"say_first": "What sound does it start with?",
 	"say_missing": "Which letter is missing?",
+	"say_talk": "Listen to the sounds. Which word do they make?",
+	"say_visit": "Who shall we visit?",
 	"say_read": "Read the word. Then find the picture.",
 	"say_count": "How many can you see?",
 	"say_most": "Which one has more?",
@@ -144,6 +158,19 @@ const LOOKALIKES := {
 	"v": ["u", "w", "y"], "w": ["v", "m"], "f": ["t"], "t": ["f", "l"], "y": ["v", "g"], "h": ["n", "b"],
 }
 
+## Vowels that are easy to tell apart by ear, for choosing a middle letter: never e beside i, or o beside u.
+const FAR_VOWELS := {"a": ["i", "o"], "i": ["a", "o"], "o": ["i", "a"], "e": ["o", "u"], "u": ["i", "e"]}
+## Consonants that sound much the same, never offered against each other for a missing letter.
+const SOUNDS_NEAR: Array[String] = ["bp", "dt", "gckqx", "mn", "fv", "szx", "wr", "jgy"]
+
+static func near(one: String, two: String) -> bool:
+	return one in LOOKALIKES.get(two, []) or two in LOOKALIKES.get(one, []) or SOUNDS_NEAR.any(func(group): return one in group and two in group)
+
+## Words whose first and last sounds are each a single letter, so either can be left out.
+static func gap_sets() -> Array:
+	var kept := WORD_SETS.map(func(group): return group.filter(func(word): return parts_of(word)[0].length() == 1 and parts_of(word)[-1].length() == 1))
+	return kept.filter(func(group): return group.size() > 0)
+
 static func all_words() -> Array[String]:
 	var out: Array[String] = []
 	for group in WORD_SETS:
@@ -156,7 +183,8 @@ static func same_sound(one: String, two: String) -> bool:
 	return one != two and one in ["c", "k"] and two in ["c", "k"]
 
 ## Pictures a child could fairly call by the other's name, so they are never offered together.
-const ALIKE: Array = [["mug", "cup"], ["ant", "bug"], ["hen", "chick"], ["net", "web"]]
+const ALIKE: Array = [["mug", "cup"], ["ant", "bug"], ["hen", "chick"], ["net", "web"], ["pot", "pan"], ["pot", "lid"],
+	["pot", "tin"], ["cap", "hat"], ["mat", "rug"], ["jug", "mug"], ["jug", "cup"], ["slug", "bug"], ["twig", "log"], ["hut", "shed"]]
 
 static func look_alike(one: String, two: String) -> bool:
 	return ALIKE.any(func(pair): return one in pair and two in pair)

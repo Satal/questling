@@ -83,6 +83,7 @@ func home() -> void:
 		page.add_child(tile)
 	if Look.decorations():
 		page.add_child(Ui.button("Decorate", 30, Rect2(815, 20, 170, 96), decorate, Look.color("accent")))
+	page.add_child(Ui.button("My words", 30, Rect2(1000, 20, 180, 96), my_book, Look.color("tile_3")))
 	add_grown_ups_button(page)
 	show_screen(page, "home")
 
@@ -98,16 +99,29 @@ func open_world(which: int) -> void:
 	page.add_child(Ui.button("Home", 30, Rect2(40, 20, 190, 96), home, Look.color("accent")))
 	page.add_child(Ui.panel(Rect2(250, 20, 380, 96)))
 	page.add_child(Ui.label(Content.WORLDS[which]["title"], 60, Rect2(250, 20, 380, 96)))
+	# With everyone met there are no new friends to find, so she chooses who to go and see.
+	var met := Save.friends_met(Look.id)
+	if met and met.size() == Look.friends().size():
+		var chosen: String = Save.data["visiting"].get(Look.id, "")
+		var visiting := Ui.button("", 30, Rect2(645, 20, 230, 96), visit, Look.color("tile_2"))
+		visiting.name = "Visiting"
+		visiting.add_child(Ui.label("Visit", 34, Rect2(10, 0, 110, 96)))
+		if chosen:
+			visiting.add_child(Ui.picture(Look.picture("friend_" + chosen), Rect2(126, 8, 90, 80)))
+		else:
+			visiting.add_child(Ui.label("?", 60, Rect2(126, 0, 90, 96)))
+		page.add_child(visiting)
 	var order: Array = Content.WORLDS[which]["order"]
+	var pitch := 402.0 / ceili(order.size() / 3.0)
 	for place in order.size():
 		var i: int = order[place]
 		var open: bool = Save.unlocked(i)
-		var spot := Rect2(40 + (place % 3) * 197, 130 + (place / 3) * 134, 186, 124)
+		var spot := Rect2(40 + (place % 3) * 197, 130 + (place / 3) * pitch, 186, pitch - 10)
 		var tile := Ui.button("", 30, spot, play.bind(i), Look.color(["tile_0", "tile_1", "tile_2", "tile_3", "accent"][place % 5]))
 		tile.name = "Stage%d" % i
 		tile.disabled = not open
-		var number := Ui.label(str(place + 1) if open else "🔒", 56, Rect2(0, 0, 186, 80))
-		var caption := Ui.label(Content.STAGES[i]["title"], 20, Rect2(0, 78, 186, 38))
+		var number := Ui.label(str(place + 1) if open else "🔒", int(pitch * 0.42), Rect2(0, 0, 186, pitch * 0.6))
+		var caption := Ui.label(Content.STAGES[i]["title"], 19, Rect2(0, pitch * 0.58, 186, pitch * 0.28))
 		tile.add_child(number)
 		tile.add_child(caption)
 		if not open:
@@ -141,7 +155,7 @@ func _process(delta: float) -> void:
 	Engine.max_fps = CALM_FPS if screen and screen.name in ["Home", "World", "Rest"] and since_input > CALM_AFTER else 0
 	# Music only where there is nothing to listen for, and not in an empty room.
 	Voice.tune = {"Home": "home", "World": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
-	if screen and screen.name in ["Quest", "Decorate"] and since_input < IDLE_AFTER:
+	if screen and screen.name in ["Quest", "Decorate", "Book"] and since_input < IDLE_AFTER:
 		Save.play_time(delta)
 	if holding:
 		hold_time += delta
@@ -160,6 +174,19 @@ func show_progress() -> void:
 	var page := preload("res://scripts/progress.gd").new()
 	page.closed.connect(grown_ups)
 	show_screen(page)
+
+func my_book() -> void:
+	if Save.time_is_up():
+		rest()
+		return
+	var page := preload("res://scripts/book.gd").new()
+	page.closed.connect(home)
+	show_screen(page, "home")
+
+func visit() -> void:
+	var page := preload("res://scripts/visit.gd").new()
+	page.closed.connect(func(): open_world(world_index))
+	show_screen(page, "home")
 
 func decorate() -> void:
 	if Save.time_is_up():
@@ -180,21 +207,22 @@ func play(index: int) -> void:
 	page.closed.connect(func(): open_world(world_index))
 	page.again.connect(play)
 	# Number quests visit the same places as the letter quests.
-	show_screen(page, "background_%d" % (index - Content.COUNT if numbers else index))
+	show_screen(page, "background_%d" % (index - Content.COUNT if numbers else Content.FIRST if index == Content.TALK else index))
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		if event.keycode == KEY_ESCAPE:
-			if screen.name == "Quest":
+			if screen.name in ["Quest", "Visit"]:
 				open_world(world_index)
 			else:
 				home()
 		elif screen.name == "Home" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Content.WORLDS.size():
 			open_world(event.unicode - KEY_1)
-		elif screen.name == "World" and event.unicode >= KEY_1 and event.unicode <= KEY_9:
-			var stage: int = Content.WORLDS[world_index]["order"][event.unicode - KEY_1]
-			if Save.unlocked(stage):
-				play(stage)
+		elif screen.name == "World" and event.unicode >= KEY_0 and event.unicode <= KEY_9:
+			var order: Array = Content.WORLDS[world_index]["order"]
+			var place := posmod(event.unicode - KEY_1, 10) # 0 is the tenth
+			if place < order.size() and Save.unlocked(order[place]):
+				play(order[place])
 		elif event.keycode == KEY_F11:
 			var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
