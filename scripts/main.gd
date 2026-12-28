@@ -29,6 +29,7 @@ func _ready() -> void:
 func _centre() -> void:
 	stage.position = (size - STAGE_SIZE) / 2
 
+const MUSIC_STOPS_AFTER := 180.0
 const IDLE_AFTER := 60.0 # walking away does not use up play time
 
 func show_screen(next: Control, scene := "background") -> void:
@@ -99,6 +100,8 @@ func _input(_event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	since_input += delta
+	# Music only where there is nothing to listen for, and not in an empty room.
+	Voice.tune = {"Home": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
 	if screen and screen.name in ["Quest", "Decorate"] and since_input < IDLE_AFTER:
 		Save.play_time(delta)
 	if holding:

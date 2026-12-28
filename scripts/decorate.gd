@@ -112,7 +112,7 @@ func place() -> void:
 	show_shelf()
 	var node: TextureRect = castle.add_decoration(done)
 	Ui.bounce(node, 1.6)
-	Voice.effect("fanfare")
+	Voice.effect("placed")
 	Voice.say(["word_" + done["word"]])
 
 func _process(delta: float) -> void:

@@ -135,4 +135,3 @@ say say_read "Read the word. Then find the picture." 140
 tone() { ffmpeg -v error -y -f lavfi -i "aevalsrc='$2':d=$3:s=44100" -af "afade=t=in:d=0.02,afade=t=out:st=$(awk "BEGIN{print $3-0.3}"):d=0.3" "assets/audio/$1.wav"; }
 tone soft '0.25*sin(2*PI*220*t)*exp(-6*t)' 0.5
 tone chime '0.3*sin(2*PI*523*t)*exp(-4*t)+0.3*gte(t,0.12)*sin(2*PI*784*t)*exp(-4*(t-0.12))' 0.9
-tone fanfare '0.25*sin(2*PI*523*t)*exp(-3*t)+0.25*gte(t,0.18)*sin(2*PI*659*t)*exp(-3*(t-0.18))+0.3*gte(t,0.36)*sin(2*PI*784*t)*exp(-2*(t-0.36))+0.3*gte(t,0.6)*sin(2*PI*1047*t)*exp(-2*(t-0.6))' 1.8

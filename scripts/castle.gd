@@ -37,6 +37,6 @@ func hop_when_clicked(title: String, picture: String, spot: Rect2) -> TextureRec
 				Ui.jump(node, 1, Look.leap(title))
 			else:
 				Ui.bounce(node, 1.3)
-			Voice.effect("chime"))
+			Voice.effect("hop"))
 	add_child(node)
 	return node

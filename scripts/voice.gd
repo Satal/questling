@@ -4,12 +4,29 @@ extends Node
 var folder := "user://recordings"
 var speaker := AudioStreamPlayer.new()
 var effects := AudioStreamPlayer.new()
+var music := AudioStreamPlayer.new()
+var pause := Timer.new()
 var queue: Array[String] = []
 var last_played := ""
+var tune := "" # the music this screen asks for
+var playing_tune := ""
+var places := {} # where each tune had got to, so it carries on rather than starting again
+var effect_until := 0
+
+const MUSIC := -14.0 # decibels: well under the voice
+const MUSIC_UNDER_VOICE := -24.0
+const SILENT := -50.0
+const FADE := 60.0 # decibels a second
+const CLEAR := 0.45 # how much of a short effect is heard before the voice may start
 
 func _ready() -> void:
 	add_child(speaker)
 	add_child(effects)
+	add_child(music)
+	add_child(pause)
+	pause.one_shot = true
+	pause.timeout.connect(speaker.play)
+	music.volume_db = SILENT
 	effects.volume_db = -10.0
 	speaker.finished.connect(_next)
 
@@ -26,6 +43,7 @@ func stream_for(key: String) -> AudioStream:
 	return load(built_in) if ResourceLoader.exists(built_in) else null
 
 func say(keys: Array) -> void:
+	pause.stop()
 	queue.assign(keys)
 	_next()
 
@@ -38,15 +56,54 @@ func _next() -> void:
 		_next()
 		return
 	speaker.stream = stream
-	speaker.play()
+	# A sound effect never covers a letter or a word.
+	var wait := (effect_until - Time.get_ticks_msec()) / 1000.0
+	if wait > 0.0:
+		pause.start(wait)
+	else:
+		speaker.play()
 
 func effect(key: String) -> void:
+	if not Save.data["effects"]:
+		return
 	effects.stream = load("res://assets/audio/%s.wav" % key)
 	effects.play()
+	var length := effects.stream.get_length()
+	effect_until = Time.get_ticks_msec() + int(1000 * (length if key == "finished" else minf(length, CLEAR)))
 
 func stop() -> void:
 	queue.clear()
+	pause.stop()
 	speaker.stop()
+
+func talking() -> bool:
+	return speaker.playing or not pause.is_stopped()
+
+## A theme can bring its own `music_home.ogg` and `music_decorate.ogg`. An empty name means quiet.
+func music_for(key: String) -> AudioStream:
+	for file in ["res://themes/%s/music_%s.ogg" % [Look.id, key], "res://assets/audio/music_%s.ogg" % key]:
+		if key and ResourceLoader.exists(file):
+			return load(file)
+	return null
+
+## Fades between tunes, and dips under the voice. There is never music during a quest: she is listening for sounds.
+func _process(delta: float) -> void:
+	var wanted := tune if Save.data["music"] else ""
+	if playing_tune != wanted:
+		music.volume_db = move_toward(music.volume_db, SILENT, FADE * 2 * delta)
+		if music.volume_db > SILENT and music.playing:
+			return
+		if playing_tune:
+			places[playing_tune] = music.get_playback_position()
+		music.stop()
+		playing_tune = wanted
+		music.stream = music_for(wanted)
+		if music.stream:
+			music.stream.loop = true
+			music.volume_db = SILENT
+			music.play(places.get(wanted, 0.0))
+	elif music.playing:
+		music.volume_db = move_toward(music.volume_db, MUSIC_UNDER_VOICE if talking() else MUSIC, FADE * delta)
 
 const WINDOW := 0.01 # seconds
 const BRIDGE := 0.45 # a pause shorter than this can be part of one word or phrase

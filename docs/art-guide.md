@@ -79,6 +79,8 @@ His first friend is a red panda cub in a white spacesuit with leaf green panels.
 | `deco_*.png` | Things to put in the castle garden: flag, rose, lamp, pond, kite, tent, swing, pony | transparent |
 | `word_*.png` | Treasure word pictures: crown, queen, dress, ring | transparent |
 
+A theme can also bring its own music, `music_home.ogg` and `music_decorate.ogg`. Without them it uses the shared tunes in `assets/audio/`.
+
 A story can have a picture, shown once it has been read: `stories/<name>.jpg`, a full scene, 4:3.
 
 The word pictures in `assets/words/` are shared by every theme: one clear, everyday object each, on a transparent background.

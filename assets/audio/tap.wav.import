@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cada61p2rhjqo"
-path="res://.godot/imported/fanfare.wav-e0524ad6f859b26eee9ccfabfec4f302.sample"
+uid="uid://5cgp8w7v1dhr"
+path="res://.godot/imported/tap.wav-9cba102532372cbf5ec98b0f6dac6850.sample"
 
 [deps]
 
-source_file="res://assets/audio/fanfare.wav"
-dest_files=["res://.godot/imported/fanfare.wav-e0524ad6f859b26eee9ccfabfec4f302.sample"]
+source_file="res://assets/audio/tap.wav"
+dest_files=["res://.godot/imported/tap.wav-9cba102532372cbf5ec98b0f6dac6850.sample"]
 
 [params]
 

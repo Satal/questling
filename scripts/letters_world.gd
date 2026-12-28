@@ -34,9 +34,10 @@ var listen: Button
 var gems: Array[TextureRect] = []
 var friend := "" # who is waiting at the end of this quest, if anyone is left to meet
 var finished := false
+var asked: Array = []
+var searching := 0.0 # seconds spent looking for this key. Only grown-ups ever see it.
 var last_treasure := ""
 var last_tricky := ""
-var last_word := ""
 var buffer := "" # letters typed so far towards a two-letter sound
 var story := ""
 var line: Label
@@ -76,6 +77,7 @@ func ask() -> void:
 	word_mistakes = 0
 	helped = false
 	waited = 0.0
+	searching = 0.0
 	hero.texture = Look.picture("hero_idle")
 	if keyboard:
 		keyboard.clear()
@@ -99,6 +101,12 @@ func ask() -> void:
 	else:
 		Voice.say(intro + prompt())
 
+## Nothing is asked twice in one quest.
+func next_from(kind: String, pool: Array) -> String:
+	var chosen := Save.pick(kind, pool, asked)
+	asked.append(chosen)
+	return chosen
+
 func prompt() -> Array:
 	# Words to read are sounded out, never simply told. The whole word is said once she has typed it.
 	if stage_index == 4:
@@ -119,7 +127,7 @@ func add_listen_button(rect: Rect2) -> Button:
 
 func ask_know() -> void:
 	# "a" turns up once in every quest, because its shapes are the confusing ones.
-	target = "a" if step == 1 else Save.pick("letters", Save.sound_pool(), target)
+	target = "a" if step == 1 else next_from("letters", Save.sound_pool().filter(func(sound): return sound != "a"))
 	add_listen_button(Rect2(540, 70, 200, 200))
 	var shape: int = int(Save.entry("letters", "a")["right"]) % 3 if target == "a" else 0
 	add_letter_cards(shape)
@@ -146,7 +154,7 @@ func add_letter_cards(shape := 0) -> void:
 
 ## A small letter to match with its capital, a few at a time.
 func ask_capital() -> void:
-	target = Save.pick("capitals", Save.key_pool("capitals"), target)
+	target = next_from("capitals", Save.key_pool("capitals"))
 	task.add_child(Ui.panel(Rect2(520, 40, 240, 240)))
 	task.add_child(Ui.label(target, 170, Rect2(520, 20, 240, 250)))
 	add_listen_button(Rect2(790, 110, 100, 100))
@@ -154,8 +162,7 @@ func ask_capital() -> void:
 
 ## Hearing the first sound in a word comes before reading or spelling the whole of it.
 func ask_first() -> void:
-	word = Save.pick("first", Save.word_pool("first"), last_word)
-	last_word = word
+	word = next_from("first", Save.word_pool("first"))
 	target = Content.parts_of(word)[0]
 	task.add_child(Ui.panel(Rect2(500, 30, 280, 270)))
 	task.add_child(Ui.picture(Look.word_picture(word), Rect2(530, 50, 220, 230)))
@@ -164,8 +171,7 @@ func ask_first() -> void:
 
 ## One letter to find in a word that is spoken whole. First letters are easiest to hear, then last, then middle.
 func ask_missing() -> void:
-	word = Save.pick("missing", Save.word_pool("missing"), last_word)
-	last_word = word
+	word = next_from("missing", Save.word_pool("missing"))
 	gap = gap_in(word, step / 2)
 	target = word[gap]
 	card = preload("res://scripts/word_card.gd").new()
@@ -190,7 +196,7 @@ static func gap_in(text: String, kind: int) -> int:
 
 ## A word to read, and three pictures. Nothing says the word until she has found it.
 func ask_read() -> void:
-	target = Save.pick("read", Save.word_pool("read"), target)
+	target = next_from("read", Save.word_pool("read"))
 	var pitch := 120.0
 	var wide := target.length() * pitch + 60
 	task.add_child(Ui.panel(Rect2(640 - wide / 2, 60, wide, 190)))
@@ -214,7 +220,7 @@ func ask_read() -> void:
 		cards[options[i]] = choice
 
 func ask_key() -> void:
-	target = Save.pick("keys", Save.key_pool(), target)
+	target = next_from("keys", Save.key_pool())
 	task.add_child(Ui.panel(Rect2(520, 40, 240, 240)))
 	task.add_child(Ui.label(target, 170, Rect2(520, 20, 240, 250)))
 	add_listen_button(Rect2(790, 110, 100, 100))
@@ -224,13 +230,13 @@ func ask_word() -> void:
 	var seen := stage_index == 2
 	# Two treasure words in every quest: one part of the way along and one as the finale.
 	if seen and step in [2, STEPS - 1] and Look.treasure_words():
-		target = Save.pick(kind, Save.one_new_at_a_time(kind, Look.treasure_words()), last_treasure)
+		target = Save.pick(kind, Save.one_new_at_a_time(kind, Look.treasure_words()), [last_treasure])
 		last_treasure = target
 	elif seen and step == 4:
-		target = Save.pick(kind, Save.one_new_at_a_time(kind, Content.TRICKY), last_tricky)
+		target = Save.pick(kind, Save.one_new_at_a_time(kind, Content.TRICKY), [last_tricky])
 		last_tricky = target
 	else:
-		target = Save.pick(kind, Save.word_pool(kind), target)
+		target = next_from(kind, Save.word_pool(kind))
 	card = preload("res://scripts/word_card.gd").new()
 	card.setup(target, Look.picture("hero_cheer") if target in Content.TRICKY else Look.word_picture(target), seen, not told_whole())
 	# The picture is always the reward for finishing the word, never a clue for guessing it.
@@ -318,6 +324,8 @@ func answer(letter: String) -> void:
 	elif stage_index not in [Content.KNOW, Content.KEYS]:
 		right_in_new()
 	else:
+		if stage_index == Content.KEYS:
+			Save.found_key(target, searching)
 		Save.record("letters" if stage_index == 0 else "keys", target, mistakes == 0 and not helped)
 		if stage_index == 0 and target == "a":
 			show_shapes()
@@ -451,7 +459,7 @@ func finish() -> void:
 	for child in get_children():
 		child.queue_free()
 	keyboard = null
-	Voice.effect("fanfare")
+	Voice.effect("finished")
 	Voice.say(["say_well_done", "say_friend", "say_write"] if friend else ["say_well_done", "say_write"])
 	var scene := Look.story_picture(story)
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
@@ -475,11 +483,19 @@ func finish() -> void:
 	add_child(Ui.label("✏️", 60, Rect2(paper + Vector2(0, 2), Vector2(190, 90))))
 	var write := word if word else (target.to_upper() + target if stage_index == Content.CAPITAL else target)
 	add_child(Ui.label(write, 80 if write.length() < 4 else int(300.0 / write.length()), Rect2(paper + Vector2(0, 80), Vector2(190, 130))))
-	var more := next_stage() >= 0
-	add_child(Ui.button("Again", 40, Rect2(300, 560, 300, 110), func(): again.emit(stage_index), Look.color("tile_0")))
-	add_child(Ui.button("Next" if more else "Home", 40, Rect2(680, 560, 300, 110), onwards, Look.color("tile_1")))
+	# Stopping is always as easy as carrying on.
+	var choices := [["Finished", func(): closed.emit(), "accent"], ["Again", func(): again.emit(stage_index), "tile_0"]]
+	if next_stage() >= 0:
+		choices.append(["Next", onwards, "tile_1"])
+	var left := 640.0 - (choices.size() * 300.0 - 40.0) / 2
+	for i in choices.size():
+		var choice := Ui.button(choices[i][0], 40, Rect2(left + i * 300, 560, 260, 110), choices[i][1], Look.color(choices[i][2]))
+		choice.name = choices[i][0]
+		add_child(choice)
 
 func _process(delta: float) -> void:
+	if not busy and not finished and Voice.queue.is_empty(): # not while the quest is being explained
+		searching += delta
 	if busy or finished or (keyboard.level == keyboard.EXACT if keyboard else helped):
 		return
 	waited += delta

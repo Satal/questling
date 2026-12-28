@@ -18,6 +18,9 @@ var theme_button: Button
 var limit_button: Button
 var order_button: Button
 var played: Label
+var chips := {} # one small button for each letter sound
+var music_button: Button
+var effects_button: Button
 
 const LIMITS: Array[int] = [0, 10, 15, 20, 30, 45, 60]
 
@@ -30,21 +33,27 @@ func _ready() -> void:
 			break
 	add_child(Ui.panel(Rect2(60, 20, 1160, 680)))
 	add_child(Ui.label("Grown-ups", 44, Rect2(60, 26, 1160, 64)))
-	add_child(Ui.button("Done", 28, Rect2(1040, 40, 150, 60), func(): closed.emit(), Look.color("accent")))
-	add_child(Ui.label("Record your voice. For letters, say the short sound (\"sss\", not \"ess\" or \"suh\").", 24, Rect2(60, 110, 1160, 40)))
-	add_child(Ui.button("Progress", 28, Rect2(90, 40, 170, 60), func(): progress.emit(), Look.color("accent")))
-	heading = Ui.label("", 76, Rect2(260, 165, 760, 120))
+	add_child(Ui.button("Done", 28, Rect2(1040, 32, 150, 60), func(): closed.emit(), Look.color("accent")))
+	add_child(Ui.label("Record your voice. For letters, say the short sound (\"sss\", not \"ess\" or \"suh\"). Pick any one to record it again.", 21, Rect2(60, 100, 1160, 36)))
+	add_child(Ui.button("Progress", 28, Rect2(90, 32, 170, 60), func(): progress.emit(), Look.color("accent")))
+	heading = Ui.label("", 76, Rect2(160, 186, 960, 104))
 	count = Ui.label("", 22, Rect2(260, 285, 760, 36))
 	status = Ui.label("", 24, Rect2(260, 320, 760, 40))
 	add_child(heading)
 	add_child(count)
 	add_child(status)
-	add_child(Ui.button("Back", 28, Rect2(100, 190, 140, 80), move.bind(-1), Look.color("tile_0")))
-	add_child(Ui.button("Next", 28, Rect2(1040, 190, 140, 80), move.bind(1), Look.color("tile_0")))
-	record_button = Ui.button("Record", 32, Rect2(260, 380, 240, 90), toggle_record, Look.color("tile_1"))
+	var sounds := keys.filter(func(key): return key.begins_with("sound_"))
+	for i in sounds.size():
+		var chip := Ui.button(sounds[i].trim_prefix("sound_"), 22, Rect2(640 + (i - sounds.size() / 2.0) * 36, 142, 33, 42), go_to.bind(sounds[i]), Ui.CREAM)
+		chips[sounds[i]] = chip
+		add_child(chip)
+	# Record and Next sit together, because recording is mostly those two, over and over.
+	add_child(with_key("←", Ui.button("Back", 32, Rect2(100, 372, 150, 104), move.bind(-1), Look.color("tile_0"))))
+	record_button = with_key("Space", Ui.button("Record", 36, Rect2(264, 372, 280, 104), toggle_record, Look.color("tile_1")))
 	add_child(record_button)
-	add_child(Ui.button("Play", 32, Rect2(520, 380, 240, 90), func(): Voice.say([keys[index]]), Look.color("tile_2")))
-	add_child(Ui.button("Remove", 32, Rect2(780, 380, 240, 90), remove, Look.color("tile_3")))
+	add_child(with_key("→", Ui.button("Next", 36, Rect2(558, 372, 240, 104), move.bind(1), Look.color("tile_0"))))
+	add_child(with_key("Enter", Ui.button("Play", 32, Rect2(812, 372, 177, 104), play, Look.color("tile_2"))))
+	add_child(Ui.button("Remove", 28, Rect2(1003, 372, 177, 104), remove, Look.color("tile_3")))
 	unlock_button = Ui.button("", 24, Rect2(100, 490, 260, 70), toggle_unlock, Look.color("tile_0"))
 	theme_button = Ui.button("", 21, Rect2(373, 490, 260, 70), next_theme, Look.color("tile_0"))
 	add_child(unlock_button)
@@ -52,10 +61,14 @@ func _ready() -> void:
 	add_child(Ui.button("Quit Questling", 24, Rect2(920, 490, 260, 70), func(): get_tree().quit(), Look.color("tile_0")))
 	order_button = Ui.button("", 22, Rect2(646, 490, 261, 70), next_order, Look.color("tile_0"))
 	add_child(order_button)
-	limit_button = Ui.button("", 24, Rect2(100, 572, 340, 70), next_limit, Look.color("tile_1"))
+	limit_button = Ui.button("", 21, Rect2(100, 572, 260, 70), next_limit, Look.color("tile_1"))
 	add_child(limit_button)
-	add_child(Ui.button("10 more minutes today", 24, Rect2(470, 572, 340, 70), more_time, Look.color("tile_1")))
-	played = Ui.label("", 24, Rect2(840, 572, 340, 70))
+	add_child(Ui.button("10 more minutes today", 21, Rect2(373, 572, 260, 70), more_time, Look.color("tile_1")))
+	music_button = Ui.button("", 21, Rect2(646, 572, 125, 70), toggle.bind("music"), Look.color("tile_1"))
+	add_child(music_button)
+	effects_button = Ui.button("", 21, Rect2(782, 572, 125, 70), toggle.bind("effects"), Look.color("tile_1"))
+	add_child(effects_button)
+	played = Ui.label("", 21, Rect2(920, 572, 260, 70))
 	add_child(played)
 	add_child(Ui.label("Recordings and progress stay on this computer.   Questling by Satal: github.com/Satal/questling   (AGPL v3)", 18, Rect2(60, 650, 1160, 40)))
 	refresh()
@@ -65,20 +78,58 @@ func refresh() -> void:
 	heading.text = Content.voice_text(keys[index])
 	heading.add_theme_font_size_override("font_size", 76 if heading.text.length() < 18 else 44)
 	count.text = "%d of %d    Recorded so far: %d" % [index + 1, keys.size(), recorded]
+	for key in chips:
+		var fill := Look.color("tile_1") if Voice.has_recording(key) else Color("E8E2D6")
+		for state in ["normal", "hover", "pressed"]:
+			var style := Ui.box(fill, 8, Ui.INK, 3 if key == keys[index] else 0)
+			style.set_content_margin_all(0)
+			chips[key].add_theme_stylebox_override(state, style)
 	status.text = "Your voice" if Voice.has_recording(keys[index]) else "Computer voice for now"
 	unlock_button.text = "All unlocked" if Save.data["unlock_all"] else "Unlock: in order"
 	var limit := int(Save.data["limit_minutes"])
 	limit_button.text = "Daily time: %d minutes" % limit if limit else "Daily time: no limit"
 	var extra := int(Save.today()["extra"])
 	played.text = "Played today: %d min" % roundi(Save.today()["seconds"] / 60.0) + ("\nTime today: %d min" % (limit + extra) if limit and extra else "")
+	music_button.text = "Music: on" if Save.data["music"] else "Music: off"
+	effects_button.text = "Effects: on" if Save.data["effects"] else "Effects: off"
 	order_button.text = "Order: " + Content.ORDERS[Save.data["order"]]["title"]
 	theme_button.text = "Theme: " + Look.info["title"]
+
+func go_to(key: String) -> void:
+	move(keys.find(key) - index)
 
 func move(by: int) -> void:
 	if recorder and recorder.is_recording_active():
 		return
 	index = posmod(index + by, keys.size())
 	refresh()
+
+## Shows which key does the same job, small, under a button's own words.
+func with_key(key: String, button: Button) -> Button:
+	var hint := Ui.label(key, 17, Rect2(0, button.size.y - 32, button.size.x, 26))
+	hint.modulate.a = 0.6
+	button.add_child(hint)
+	return button
+
+func play() -> void:
+	if not (recorder and recorder.is_recording_active()):
+		Voice.say([keys[index]])
+
+## Space records and stops, the arrows move, Enter plays. Pressing a letter goes to its sound, and pressing it again goes to its name.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	match event.keycode:
+		KEY_SPACE: toggle_record()
+		KEY_LEFT: move(-1)
+		KEY_RIGHT: move(1)
+		KEY_ENTER, KEY_KP_ENTER: play()
+	if event.unicode == 0:
+		return
+	var letter := char(event.unicode).to_lower()
+	if letter in Content.LETTERS:
+		var sound := keys.find("sound_" + letter)
+		move((keys.find("name_" + letter) if index == sound else sound) - index)
 
 func open_microphone() -> void:
 	AudioServer.add_bus()
@@ -98,6 +149,7 @@ func toggle_record() -> void:
 		open_microphone()
 	if not recorder.is_recording_active():
 		Voice.stop()
+		Voice.effects.stop() # or the button's own sound is recorded too
 		recorder.set_recording_active(true)
 		record_button.text = "Stop"
 		status.text = "Listening..."
@@ -120,6 +172,12 @@ func remove() -> void:
 
 func toggle_unlock() -> void:
 	Save.data["unlock_all"] = not Save.data["unlock_all"]
+	Save.store()
+	refresh()
+
+## Turns "music" or "effects" on or off.
+func toggle(what: String) -> void:
+	Save.data[what] = not Save.data[what]
 	Save.store()
 	refresh()
 

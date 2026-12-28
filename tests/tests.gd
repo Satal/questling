@@ -97,6 +97,8 @@ func _ready() -> void:
 	await decorating()
 	await time_limit()
 	await pairs()
+	no_repeats()
+	await sounds()
 	await progress()
 	main.home()
 	await press("2")
@@ -262,6 +264,70 @@ func pairs() -> void:
 	check(world.step == 1, "typing s then h answers sh")
 	Save.data["letters"] = kept
 
+func no_repeats() -> void:
+	var twice := []
+	for stage in [Content.KNOW, Content.KEYS, Content.CAPITAL, Content.HEAR, Content.READ, Content.FIRST]:
+		for game in 25:
+			main.play(stage)
+			var world = main.screen
+			var seen := []
+			for i in world.STEPS:
+				world.step = i
+				if i:
+					world.ask()
+				var question: String = world.word if world.word else world.target
+				if question in seen:
+					twice.append("%d:%s" % [stage, question])
+				seen.append(question)
+	check(twice.is_empty(), "nothing is asked twice in one quest %s" % [twice])
+	main.home()
+
+func sounds() -> void:
+	Save.data["music"] = true
+	main.since_input = 0.0
+	main.home()
+	check(await wait_until(func(): return Voice.playing_tune == "home" and Voice.music.playing), "music plays on the home screen")
+	main.play(0)
+	check(await wait_until(func(): return not Voice.music.playing), "and stops for a quest")
+	Voice.stop()
+	Voice.effect("chime")
+	Voice.say(["sound_s"])
+	check(not Voice.speaker.playing and Voice.talking(), "the voice waits for a sound effect")
+	check(await wait_until(func(): return Voice.speaker.playing), "and then speaks")
+	Voice.stop()
+	Voice.effect_until = 0
+	Save.data["effects"] = false
+	Voice.effect("chime")
+	Voice.say(["sound_s"])
+	check(Voice.speaker.playing, "with effects off there is nothing to wait for")
+	Voice.stop()
+	Save.data["music"] = false
+	main.home()
+	for i in 30:
+		await get_tree().process_frame
+	check(not Voice.music.playing, "music can be turned off")
+	main.grown_ups()
+	await get_tree().process_frame
+	main.screen.toggle("music")
+	main.screen.toggle("effects")
+	var before: int = main.screen.index
+	for key in [KEY_RIGHT, KEY_RIGHT, KEY_LEFT]:
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.keycode = key
+		Input.parse_input_event(event)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	check(main.screen.index == before + 1, "the arrow keys move between recordings")
+	main.screen.chips["sound_r"].pressed.emit()
+	check(main.screen.keys[main.screen.index] == "sound_r", "any letter can be picked to record again")
+	await press("u")
+	check(main.screen.keys[main.screen.index] == "sound_u", "a letter key jumps to its sound")
+	await press("u")
+	check(main.screen.keys[main.screen.index] == "name_u", "and then to its name")
+	check(Save.data["music"] and Save.data["effects"], "the grown-ups switches turn both back on")
+	main.home()
+
 func progress() -> void:
 	Save.data["letters"]["b"] = {"right": 1, "wrong": 2, "streak": 0}
 	Save.mix_up("b", "d")
@@ -279,10 +345,23 @@ func progress() -> void:
 			DirAccess.copy_absolute(folder + "/" + file, shots + "/sheet/" + file)
 		DirAccess.remove_absolute(folder + "/" + file)
 	DirAccess.remove_absolute(folder)
+	var kept: Dictionary = Save.data["finding"]
+	check(Save.finding_time() >= 0.0, "finding keys in a quest is timed")
+	Save.data["finding"] = {}
+	Save.found_key("a", 4.0)
+	Save.found_key("a", 2.0)
+	Save.found_key("t", 90.0)
+	check(is_equal_approx(Save.finding_time("a"), 3.0) and Save.finding_time("t") < 0, "times are averaged, and walking away is not counted")
+	Save.data["finding"]["2026-01-05"] = {"a": [18.0, 2], "s": [7.5, 1]}
+	Save.data["finding"]["2026-01-06"] = {"a": [6.0, 1], "p": [6.4, 1]}
+	Save.store()
+	Save.reload()
 	main.show_progress()
 	await get_tree().process_frame
 	check(main.screen.name == "Progress", "the progress page opens")
+	check(main.screen.has_node("Day2") and main.screen.get_node("Day0").size.y > main.screen.get_node("Day2").size.y, "a quicker day has a shorter bar")
 	await shot("progress")
+	Save.data["finding"] = kept
 
 func walking() -> void:
 	main.play(0)
@@ -510,6 +589,11 @@ func quest(index: int) -> void:
 			return
 	check(await wait_until(func(): return int(Save.data["rounds"][index]) == 1), title + ": the quest can be finished")
 	await shot(title + "_done")
+	check(world.has_node("Finished") and world.has_node("Again"), title + ": she can always choose to stop")
+	if index == Content.STORY:
+		world.get_node("Finished").pressed.emit()
+		await get_tree().process_frame
+		check(main.screen.name == "Home", "Finished goes back to the castle")
 	if index != Content.STORY:
 		await press(" ")
 		check(main.screen.stage_index == Content.ORDER[Content.ORDER.find(index) + 1] or not Save.unlocked(Content.ORDER[Content.ORDER.find(index) + 1]), title + ": space carries on to the next quest")

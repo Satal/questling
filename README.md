@@ -63,12 +63,15 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
 
 - **Record your voice.** Start with the 26 letter sounds. This is worth doing first, because the built-in computer voice is poor at them.
   Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.
+  Space starts and stops, the right arrow moves on, and Enter plays it back. Click a letter, or press its key, to record it again. Press the key twice for its name, which is used in words that can't be sounded out.
 - **Unlock every quest**, if your child is past the early ones.
-- **See progress.** Which letters are known, which get mixed up, and which words have been read and spelt.
+- **See progress.** Which letters are known, which get mixed up, which words have been read and spelt, and how long it takes to
+  find a key from day to day. Your child never sees a clock.
 - **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
 - **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle) or *m a s d t* (as in Read Write Inc.).
 - **Set a daily time limit.** It starts at 30 minutes and can be 10 to 60, or off. A quest is never cut short: once it ends, the
   castle says "See you tomorrow!" Only time spent playing counts, and you can add ten minutes for today.
+- **Turn music and sound effects on or off.** Music starts off. It only plays on the home and decorating screens, never during a quest, so your child can hear every sound.
 - **Change the theme.** Play as Princess Wren or as an astronaut who meets a red panda. A dinosaur theme is there too, with simple stand-in pictures for now.
 
 ## Tips for playing together
@@ -139,6 +142,8 @@ Made with other people's work:
 
 - **Font:** Andika, SIL Open Font License 1.1, see [fonts/OFL.txt](fonts/OFL.txt).
 - **Emoji pictures:** used for buttons and the dinosaur theme. [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, SIL Open Font License 1.1.
+- **Music:** [Once Upon a Time](https://opengameart.org/content/once-upon-a-time-loop) by TAD and [The Bard's Tale](https://opengameart.org/content/medieval-the-bards-tale) by RandomMind, both CC0.
+- **Sound effects:** some from [Interface Sounds](https://opengameart.org/content/interface-sounds) and [85 Short Music Jingles](https://opengameart.org/content/85-short-music-jingles) by [Kenney](https://kenney.nl), CC0.
 - **Computer voice:** made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
 - **Princess Wren and astronaut pictures:** made with Google Gemini.
 - **Word pictures and Wren's walk:** made with ChatGPT, and some word pictures with Google Gemini and Manus.

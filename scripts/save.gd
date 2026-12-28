@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -96,6 +96,33 @@ func meet(theme_id: String, friend: String) -> void:
 		store()
 
 ## Play time for today. It starts again at midnight by this computer's clock.
+## How long she took to find a letter on the keyboard, kept as a total and a count for each letter and day.
+func found_key(letter: String, seconds: float) -> void:
+	if seconds > WALKED_AWAY:
+		return
+	var day := Time.get_date_string_from_system()
+	var times: Dictionary = data["finding"].get_or_add(day, {})
+	var so_far: Array = times.get(letter, [0.0, 0])
+	times[letter] = [snappedf(so_far[0] + seconds, 0.01), so_far[1] + 1]
+
+const WALKED_AWAY := 60.0
+
+## Average seconds to find a key, for one letter or all of them, on one day or over the last few played. -1 if there are none.
+func finding_time(letter := "", days: Array = []) -> float:
+	var total := 0.0
+	var count := 0
+	for day in days if days else data["finding"].keys():
+		for key in data["finding"].get(day, {}):
+			if letter in ["", key]:
+				total += data["finding"][day][key][0]
+				count += int(data["finding"][day][key][1])
+	return total / count if count else -1.0
+
+func recent_finding_days() -> Array:
+	var days: Array = data["finding"].keys()
+	days.sort()
+	return days.slice(-3)
+
 func today() -> Dictionary:
 	var day := Time.get_date_string_from_system()
 	if data["played"]["day"] != day:
@@ -142,19 +169,22 @@ func weight(kind: String, item: String) -> float:
 		return 5.0
 	return 1.0 if e["streak"] >= 3 else 2.0
 
-func pick(kind: String, pool: Array, avoid := "") -> String:
+## Chooses what to ask next, tricky ones more often. `avoid` holds what this quest has asked already, oldest first.
+func pick(kind: String, pool: Array, avoid: Array = []) -> String:
+	var fresh := pool.filter(func(item): return item not in avoid)
+	if fresh.is_empty() and avoid:
+		fresh = pool.filter(func(item): return item != avoid.back())
+	if fresh.is_empty():
+		fresh = pool
 	var total := 0.0
-	for item in pool:
-		if item != avoid:
-			total += weight(kind, item)
+	for item in fresh:
+		total += weight(kind, item)
 	var roll := randf() * total
-	for item in pool:
-		if item == avoid:
-			continue
+	for item in fresh:
 		roll -= weight(kind, item)
 		if roll <= 0.0:
 			return item
-	return pool.back()
+	return fresh.back()
 
 ## Keys arrive a few at a time, so the keyboard is learnt in small bites.
 func key_pool(kind := "keys") -> Array:

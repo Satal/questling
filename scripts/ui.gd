@@ -60,6 +60,7 @@ static func button(text: String, size: int, rect: Rect2, action: Callable, fill 
 	node.add_theme_stylebox_override("hover", box(fill.lightened(0.35), 28, INK, 4))
 	node.add_theme_stylebox_override("pressed", box(fill.darkened(0.1), 28, INK, 4))
 	node.add_theme_stylebox_override("disabled", box(Color(fill, 0.55)))
+	node.pressed.connect(Voice.effect.bind("tap"))
 	node.pressed.connect(action)
 	return node
 

@@ -25,6 +25,33 @@ func _ready() -> void:
 	paragraph("Mixed up most: " + mixups(), 470, 60)
 	paragraph("Words read: " + words("words_see"), 536, 76)
 	paragraph("Words spelt from sound: " + words("words_hear"), 616, 76)
+	finding_times()
+
+## One bar for each of the last days she played "Find the key". The small numbers on the letters above are averages over the last three.
+func finding_times() -> void:
+	var days: Array = Save.data["finding"].keys()
+	days.sort()
+	days = days.slice(-8)
+	var heading := Ui.label("Seconds to find a key (shorter is quicker)", 22, Rect2(720, 466, 500, 32))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_child(heading)
+	if days.is_empty():
+		var none := Ui.label("Play \"Find the key\" to start this off", 20, Rect2(720, 540, 500, 40))
+		none.modulate.a = 0.6
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		add_child(none)
+		return
+	var times := days.map(func(day): return Save.finding_time("", [day]))
+	var tallest: float = maxf(times.max(), 5.0)
+	for i in days.size():
+		var height := maxf(6.0, 118.0 * times[i] / tallest)
+		var x := 720 + i * 62
+		var bar := Ui.panel(Rect2(x, 668 - height, 50, height), Look.color("accent"), 6)
+		bar.name = "Day%d" % i
+		add_child(bar)
+		add_child(Ui.label("%.1f" % times[i], 18, Rect2(x - 6, 642 - height, 62, 26)))
+		var date := Time.get_datetime_dict_from_datetime_string(days[i], false)
+		add_child(Ui.label("%d/%d" % [date["day"], date["month"]], 16, Rect2(x - 6, 668, 62, 26)))
 
 static func state(kind: String, item: String) -> Color:
 	var e := Save.entry(kind, item)
@@ -42,15 +69,19 @@ func grid(title: String, kind: String, items: Array, top: float) -> void:
 		var spot := Rect2(64 + (i % 17) * 68, top + 38 + (i / 17) * 62, 62, 56)
 		add_child(Ui.panel(spot, state(kind, items[i]), 12))
 		add_child(Ui.label(items[i], 30, spot))
+		var seconds: float = Save.finding_time(items[i], Save.recent_finding_days()) if kind == "keys" else -1.0
+		if seconds >= 0:
+			add_child(Ui.label("%.0fs" % seconds, 13, Rect2(spot.position + Vector2(30, 36), Vector2(32, 20))))
 
 func paragraph(text: String, top: float, height: float) -> void:
-	var node := Ui.label(text, 22, Rect2(64, top, 1152, height))
+	var node := Ui.label(text, 22, Rect2(64, top, 630, height))
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	node.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.add_theme_constant_override("line_spacing", -6)
 	node.clip_text = true
 	add_child(node)
+	node.size = Vector2(630, height) # it grew to fit one long line before it could wrap
 
 static func mixups() -> String:
 	var all := []
