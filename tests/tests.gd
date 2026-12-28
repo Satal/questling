@@ -317,6 +317,26 @@ func no_repeats() -> void:
 					twice.append("%d:%s" % [stage, question])
 				seen.append(question)
 	check(twice.is_empty(), "nothing is asked twice in one quest %s" % [twice])
+	# With only the first few words open, and then with every word.
+	for kind in ["first", "missing"]:
+		var kept: Dictionary = Save.data[kind]
+		for words in [[], Content.all_words()]:
+			Save.data[kind] = {}
+			for text in words:
+				Save.data[kind][text] = {"right": 1, "wrong": 0, "streak": 1}
+			var same := []
+			for game in 40:
+				main.play(Content.FIRST if kind == "first" else Content.MISSING)
+				var answers := []
+				for i in main.screen.STEPS:
+					main.screen.step = i
+					if i:
+						main.screen.ask()
+					if main.screen.target in answers:
+						same.append(main.screen.word)
+					answers.append(main.screen.target)
+			check(same.is_empty(), "%s: every answer in a quest is a different letter %s" % [kind, same])
+		Save.data[kind] = kept
 	main.home()
 
 func sounds() -> void:

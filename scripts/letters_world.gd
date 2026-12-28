@@ -19,6 +19,7 @@ var last_treasure := ""
 var last_tricky := ""
 var buffer := "" # letters typed so far towards a two-letter sound
 var story := ""
+var plan: Array = [] # the words for a whole quest, where they are chosen together
 var line: Label
 
 func get_ready() -> void:
@@ -27,6 +28,49 @@ func get_ready() -> void:
 		add_child(keyboard)
 	if stage_index == Content.STORY:
 		story = Save.next_story()
+	if stage_index in [Content.FIRST, Content.MISSING]:
+		plan = varied_words()
+
+## Six different words can still have the same answer again and again: pin, pan and pig all start with p. So these
+## quests are planned as a whole, keeping the plan with the most different letters and none twice running.
+func varied_words() -> Array:
+	var kind := "first" if stage_index == Content.FIRST else "missing"
+	var pool := Save.word_pool(kind)
+	if stage_index == Content.FIRST:
+		# The words are only heard here, so later ones can be borrowed when there are too few first letters.
+		for group in Content.WORD_SETS:
+			if different(pool.map(func(text): return Content.parts_of(text)[0])) >= STEPS:
+				break
+			pool.append_array(group.filter(func(text): return text not in pool))
+	var best: Array = []
+	var fewest := INF
+	for attempt in 80:
+		var words: Array = []
+		var answers: Array = []
+		var repeats := 0
+		for place in STEPS:
+			var unused := pool.filter(func(text): return answer_in(text, place) not in answers)
+			words.append(Save.pick(kind, unused if unused.any(func(text): return text not in words) else pool, words))
+			var letter := answer_in(words[-1], place)
+			if letter in answers:
+				repeats += 10 if letter == answers[-1] else 1
+			answers.append(letter)
+		if repeats < fewest:
+			fewest = repeats
+			best = words
+		if fewest == 0:
+			break
+	return best
+
+static func different(letters: Array) -> int:
+	var seen := {}
+	for letter in letters:
+		seen[letter] = true
+	return seen.size()
+
+## The letter or sound to find when this word is asked at this place in the quest.
+func answer_in(text: String, place: int) -> String:
+	return Content.parts_of(text)[0] if stage_index == Content.FIRST else text[gap_in(text, place / 2)]
 
 func ask() -> void:
 	start_question()
@@ -105,8 +149,8 @@ func ask_capital() -> void:
 
 ## Hearing the first sound in a word comes before reading or spelling the whole of it.
 func ask_first() -> void:
-	word = next_from("first", Save.word_pool("first"))
-	target = Content.parts_of(word)[0]
+	word = plan[step]
+	target = answer_in(word, step)
 	task.add_child(Ui.panel(Rect2(500, 30, 280, 270)))
 	task.add_child(Ui.picture(Look.word_picture(word), Rect2(530, 50, 220, 230)))
 	add_listen_button(Rect2(805, 115, 100, 100))
@@ -114,9 +158,9 @@ func ask_first() -> void:
 
 ## One letter to find in a word that is spoken whole. First letters are easiest to hear, then last, then middle.
 func ask_missing() -> void:
-	word = next_from("missing", Save.word_pool("missing"))
+	word = plan[step]
 	gap = gap_in(word, step / 2)
-	target = word[gap]
+	target = answer_in(word, step)
 	card = preload("res://scripts/word_card.gd").new()
 	card.setup(word, Look.word_picture(word), true)
 	card.picture.visible = false
