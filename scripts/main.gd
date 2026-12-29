@@ -10,7 +10,7 @@ var screen: Control
 var hold_time := 0.0
 var holding := false
 var since_input := 0.0
-var world_index := 0 # letters or numbers, whichever was opened last
+var world_index := 0 # letters, numbers or sums, whichever was opened last
 
 func _ready() -> void:
 	randomize()
@@ -79,10 +79,10 @@ func home() -> void:
 	page.add_child(Ui.label(str(int(Save.data["gems"])), 46, Rect2(715, 30, 84, 76)))
 	for i in Content.WORLDS.size():
 		var world: Dictionary = Content.WORLDS[i]
-		var tile := Ui.button("", 30, Rect2(40 + i * 296, 170, 280, 270), open_world.bind(i), Look.color("tile_%d" % i))
+		var tile := Ui.button("", 30, Rect2(40 + i * 212, 170, 200, 240), open_world.bind(i), Look.color("tile_%d" % i))
 		tile.name = world["title"]
-		tile.add_child(Ui.label(world["face"], 110, Rect2(0, 30, 280, 140)))
-		tile.add_child(Ui.label(world["title"], 44, Rect2(0, 180, 280, 70)))
+		tile.add_child(Ui.label(world["face"], 82, Rect2(0, 24, 200, 130)))
+		tile.add_child(Ui.label(world["title"], 36, Rect2(0, 158, 200, 60)))
 		page.add_child(tile)
 	if Look.decorations():
 		page.add_child(Ui.button("Decorate", 30, Rect2(815, 20, 170, 96), decorate, Look.color("accent")))
@@ -90,7 +90,7 @@ func home() -> void:
 	add_grown_ups_button(page)
 	show_screen(page, "home")
 
-## The quests for letters or for numbers.
+## The quests for letters, numbers or sums.
 func open_world(which: int) -> void:
 	if Save.time_is_up():
 		rest()
@@ -212,7 +212,7 @@ func play(index: int) -> void:
 		rest()
 		return
 	world_index = Content.WORLDS.find(Content.world_of(index))
-	var numbers := index in Content.NUMBER_ORDER
+	var numbers := index in Content.ALL_NUMBERS
 	var page: Control = load("res://scripts/%s_world.gd" % ("numbers" if numbers else "letters")).new()
 	page.stage_index = index
 	page.closed.connect(func(): open_world(world_index))

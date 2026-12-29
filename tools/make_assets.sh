@@ -169,8 +169,8 @@ say num_makes "makes" 125
 say say_count "How many can you see?" 140
 say say_most "Which one has more?" 140
 say say_fewer "Which one has fewer?" 140
-say say_more "What is one more?" 140
-say say_less "What is one less?" 140
+say say_more "What is one more than" 140
+say say_less "What is one less than" 140
 say say_make5 "How many more to make five?" 140
 say say_make10 "How many more to make ten?" 140
 say say_add "How many altogether?" 140
@@ -183,3 +183,5 @@ say say_together "Let's count together" 140
 tone() { ffmpeg -v error -y -f lavfi -i "aevalsrc='$2':d=$3:s=44100" -af "afade=t=in:d=0.02,afade=t=out:st=$(awk "BEGIN{print $3-0.3}"):d=0.3" "assets/audio/$1.wav"; }
 tone soft '0.25*sin(2*PI*220*t)*exp(-6*t)' 0.5
 tone chime '0.3*sin(2*PI*523*t)*exp(-4*t)+0.3*gte(t,0.12)*sin(2*PI*784*t)*exp(-4*(t-0.12))' 0.9
+# Ends every quest: four notes going up. A tune that goes down sounds like losing.
+tone finished '0.2*gte(t,0)*(sin(2*PI*523.25*t)+0.25*sin(4*PI*523.25*t))*exp(-6*(t-0))+0.2*gte(t,0.13)*(sin(2*PI*659.25*t)+0.25*sin(4*PI*659.25*t))*exp(-6*(t-0.13))+0.2*gte(t,0.26)*(sin(2*PI*783.99*t)+0.25*sin(4*PI*783.99*t))*exp(-6*(t-0.26))+0.2*gte(t,0.42)*(sin(2*PI*1046.5*t)+0.25*sin(4*PI*1046.5*t))*exp(-2.6*(t-0.42))+0.1*gte(t,0.42)*(sin(2*PI*783.99*t)+0.25*sin(4*PI*783.99*t))*exp(-2.6*(t-0.42))+0.08*gte(t,0.42)*(sin(2*PI*659.25*t)+0.25*sin(4*PI*659.25*t))*exp(-2.6*(t-0.42))' 1.6

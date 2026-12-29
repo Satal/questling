@@ -114,6 +114,43 @@ static func glow(node: Control, place: Vector2) -> void:
 	tween.tween_property(halo, "modulate:a", 0.45, 1.8)
 	tween.tween_property(halo, "modulate:a", 1.0, 1.8)
 
+## Touch somebody and they do something: a jump, then a twirl, then a wiggle.
+static func playful(node: TextureRect, leap: Texture2D = null) -> void:
+	node.mouse_filter = Control.MOUSE_FILTER_STOP
+	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	node.gui_input.connect(touched.bind(node, leap))
+
+static func touched(event: InputEvent, node: TextureRect, leap: Texture2D) -> void:
+	if not (event is InputEventMouseButton and event.pressed) or node.has_meta("jumping"):
+		return
+	var turn: int = node.get_meta("turn", 0)
+	node.set_meta("turn", (turn + 1) % 3)
+	Voice.effect("tap")
+	match turn:
+		0: jump(node, 1, leap)
+		1: twirl(node)
+		2: wiggle(node)
+
+## Twice round on the spot, like a coin, with a little hop.
+static func twirl(node: Control) -> void:
+	node.set_meta("jumping", true)
+	node.pivot_offset = node.size / 2
+	var ground := node.position.y
+	var tween := node.create_tween().set_trans(Tween.TRANS_SINE)
+	for side in [-1.0, 1.0, -1.0, 1.0]:
+		tween.tween_property(node, "scale:x", side, 0.2)
+	tween.parallel().tween_property(node, "position:y", ground - 24, 0.1)
+	tween.tween_property(node, "position:y", ground, 0.15)
+	tween.tween_callback(func(): node.remove_meta("jumping"))
+
+static func wiggle(node: Control) -> void:
+	node.set_meta("jumping", true)
+	node.pivot_offset = Vector2(node.size.x / 2, node.size.y)
+	var tween := node.create_tween().set_trans(Tween.TRANS_SINE)
+	for lean in [0.12, -0.12, 0.09, -0.09, 0.0]:
+		tween.tween_property(node, "rotation", lean, 0.13)
+	tween.tween_callback(func(): node.remove_meta("jumping"))
+
 ## A real jump: crouch, spring up, hang, land with a squash. If there is a drawing of the leap, it shows while in the air.
 static func jump(node: TextureRect, times := 3, leap: Texture2D = null) -> void:
 	if node.has_meta("jumping"):

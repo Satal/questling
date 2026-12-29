@@ -15,7 +15,7 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 
 ## What your child does
 
-The game opens with a choice: **Letters** or **Numbers**.
+The game opens with a choice: **Letters**, **Numbers** or **Sums**.
 
 ### Letters
 
@@ -38,22 +38,27 @@ The game opens with a choice: **Letters** or **Numbers**.
 |---|---|---|
 | 1 | **Count them** | Count up to 5 things, then up to 10 |
 | 2 | **More or fewer** | Pick the group that has more, or fewer |
-| 3 | **One more, one less** | See 4 ducks. What is one more? |
-| 4 | **Make 5 and 10** | See 3 in a row of five places. How many more to make 5? |
-| 5 | **Adding** | Put two groups together, up to 10 |
-| 6 | **Taking away** | Some hop away. How many are left? |
-| 7 | **Missing number** | Fill the gap in a number line to 20, forwards and backwards |
-| 8 | **Tens and ones** | Read a number from rods of ten and single cubes, up to 100 |
-| 9 | **Hundreds** | The same, with squares of a hundred, up to 999 |
+| 3 | **Missing number** | Fill the gap in a number line to 20, forwards and backwards |
+| 4 | **Tens and ones** | Read a number from rods of ten and single cubes, up to 100 |
+| 5 | **Hundreds** | The same, with squares of a hundred, up to 999 |
 
-Touching the pictures counts them aloud. Answers can be clicked or typed with the number keys. After two wrong answers, the game counts everything together with your child.
+### Sums
+
+| | Quest | What happens |
+|---|---|---|
+| 1 | **One more, one less** | See 4 ducks. What is one more than 4? |
+| 2 | **Make 5 and 10** | See 3 in a row of five places. How many more to make 5? |
+| 3 | **Adding** | Put two groups together, up to 10 |
+| 4 | **Taking away** | Some hop away. How many are left? |
+
+Touching the pictures counts them aloud. Answers can be clicked or typed with the number keys. In **More or fewer**, use the left and right arrows. After two wrong answers, the game counts everything together with your child.
 
 ![Adding three pigs and two pigs, with four numbers to choose from](docs/screenshot-numbers.png)
 
 ### Rewards
 
-Each right answer earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
-place them. Finishing quests opens new ones, and each ends with something to write on paper.
+Each finished quest earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
+place them. At the end of a quest, touch Princess Wren or her friend and they jump, twirl or wiggle. Finishing quests opens new ones, and each ends with something to write on paper.
 
 **My words** is a book that fills up with every word your child has read or spelt without help. Touching a word sounds it out, then says it.
 
@@ -95,7 +100,7 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
   Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.
   Space starts and stops, the right arrow moves on, and Enter plays it back. Click a letter, or press its key, to record it again. Press the key twice for its name, which is used in words that can't be sounded out.
 - **Unlock every quest**, if your child is past the early ones.
-- **See progress.** Which letters are known, which get mixed up, which words have been read and spelt, how each sum is going, and how long it takes to
+- **See progress.** How many were right first time (your child is never shown a score), which letters are known, which get mixed up, which words have been read and spelt, how each sum is going, and how long it takes to
   find a key from day to day. Your child never sees how long they took.
 - **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
 - **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle and Twinkl Phonics) or *m a s d t* (as in Read Write Inc.).

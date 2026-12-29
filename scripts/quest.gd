@@ -19,11 +19,12 @@ var busy := false
 var task := Control.new()
 var hero: TextureRect
 var cards := {}
-var gems: Array[TextureRect] = []
+var steps: Array[Control] = [] # what waits along the path: five stones, then a crystal
 var friend := "" # who is waiting at the end of this quest
 var new_friend := false # and whether this is the first time they meet
 var lit: Array = [] # letters that light up as their sounds are heard
 var finished := false
+var first_times := 0 # questions right at the first try, for the grown-ups' page only
 var asked: Array = []
 
 func _ready() -> void:
@@ -40,9 +41,10 @@ func _ready() -> void:
 	var waiting := "friend_" + friend if friend else "goal"
 	add_child(Ui.picture(Look.picture(waiting), Rect2(1100, 332, 160, 170) if friend else Rect2(1060, 286, 210, 220)))
 	for i in STEPS:
-		var gem := Ui.picture(Look.picture("reward"), Rect2(212 + i * 160, 448, 46, 46))
-		add_child(gem)
-		gems.append(gem)
+		var spot := Rect2(212 + i * 160, 448, 46, 46)
+		var stone: Control = Ui.picture(Look.picture("reward"), spot) if i == STEPS - 1 else Ui.panel(spot.grow(-9), Color(Ui.CREAM, 0.9), 14)
+		add_child(stone)
+		steps.append(stone)
 	hero = Ui.picture(Look.picture("hero_idle"), Rect2(20, 312, 150, 190))
 	hero.add_child(preload("res://scripts/blink.gd").new())
 	add_child(hero)
@@ -93,10 +95,14 @@ func next_from(kind: String, pool: Array) -> String:
 
 const SOUND_GAP := 0.12 # seconds between sounds: long enough to tell them apart, short enough to run together
 
+func first_time() -> bool:
+	return mistakes == 0 and not helped
+
 func celebrate(words: Array, pause := 0.7, parts: Array = []) -> void:
 	busy = true
 	step += 1
-	Save.earn(1)
+	if first_time():
+		first_times += 1
 	Voice.effect("chime")
 	speak(words, SOUND_GAP if parts else 0.0, parts)
 	if parts:
@@ -104,19 +110,24 @@ func celebrate(words: Array, pause := 0.7, parts: Array = []) -> void:
 	var frames := Look.walk_frames()
 	var tween := create_tween()
 	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.8).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(collect.bind(gems[step - 1]))
+	tween.tween_callback(collect.bind(steps[step - 1]))
 	tween.tween_interval(pause)
 	tween.tween_callback(finish if step >= STEPS else ask)
 
-## `place` counts crystals along the path. Her legs follow the ground she covers, so her feet never slide.
+## `place` counts steps along the path. Her legs follow the ground she covers, so her feet never slide.
 func walk(place: float, frames: Array[Texture2D]) -> void:
 	if finished:
 		return
 	hero.position.x = 20.0 + place * 160.0
 	hero.texture = frames[int(fposmod(place, 1.0) * frames.size()) % frames.size()]
 
-func collect(gem: TextureRect) -> void:
+## Each stone turns gold as she reaches it. The crystal at the end is hers to keep.
+func collect(gem: Control) -> void:
 	hero.texture = Look.picture("hero_cheer")
+	if gem is Panel:
+		gem.add_theme_stylebox_override("panel", Ui.box(Color("F2B84B"), 14))
+		Ui.bounce(gem, 1.5)
+		return
 	var tween := gem.create_tween().set_parallel()
 	tween.tween_property(gem, "position:y", gem.position.y - 190, 0.5).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(gem, "modulate:a", 0.0, 0.5)
@@ -152,7 +163,8 @@ func finish() -> void:
 	finished = true
 	lit = []
 	before_finish()
-	Save.finish_round(stage_index)
+	Save.finish_round(stage_index, first_times)
+	Save.earn(1)
 	if new_friend:
 		Save.meet(Look.id, friend)
 	for child in get_children():
@@ -161,9 +173,11 @@ func finish() -> void:
 	Voice.say(["say_well_done", "say_friend", "say_write"] if new_friend else ["say_well_done", "say_write"])
 	var scene := end_scene()
 	var met := Ui.picture(Look.picture("friend_" + friend if friend else "goal"), Rect2(800, 70, 380, 250) if scene else Rect2(740, 150, 350, 370))
+	met.name = "Met"
 	add_child(met)
 	if friend:
 		Ui.jump(met, 3, Look.leap(friend))
+		Ui.playful(met, Look.leap(friend))
 	else:
 		Ui.bounce(met, 1.2)
 	if scene:
@@ -171,7 +185,10 @@ func finish() -> void:
 		add_child(Ui.panel(Rect2(60, 26, 684, 518)))
 		add_child(Ui.picture(scene, Rect2(72, 38, 660, 494)))
 	else:
-		add_child(Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400)))
+		var wren := Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400))
+		wren.name = "Hero"
+		add_child(wren)
+		Ui.playful(wren)
 		var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
 		add_child(gem)
 		Ui.bounce(gem, 1.6)

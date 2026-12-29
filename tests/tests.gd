@@ -89,7 +89,7 @@ func _ready() -> void:
 	check(int(Save.data["stars"]) == Content.STAGES.size(), "every quest earns a star")
 	check(Save.friends_met("princess").size() == mini(Content.STAGES.size(), Look.friends().size()), "each quest brings a new friend home")
 	check(Save.entry("words_see", "princess")["right"] == 1, "she has typed princess, once")
-	check(int(Save.data["gems"]) == Content.STAGES.size() * 6, "every right answer earns a crystal")
+	check(int(Save.data["gems"]) == Content.STAGES.size(), "every quest earns one crystal")
 	await walking()
 	await layouts()
 	await patches()
@@ -98,6 +98,7 @@ func _ready() -> void:
 	story_pictures()
 	await decorating()
 	await time_limit()
+	await endings()
 	await pairs()
 	no_repeats()
 	await missing_letters()
@@ -125,7 +126,9 @@ func _ready() -> void:
 	check(Save.unlocked(3), "finishing a stage opens the next")
 	var saved: Dictionary = Save.data.duplicate(true)
 	Save.reload()
-	check(JSON.stringify(saved) == JSON.stringify(Save.data) or int(Save.data["stars"]) == Content.STAGES.size(), "progress survives a restart")
+	saved = JSON.parse_string(JSON.stringify(saved)) # whole numbers come back from the file as 3.0
+	var changed := saved.keys().filter(func(key): return key != "played" and JSON.stringify(saved[key]) != JSON.stringify(JSON.parse_string(JSON.stringify(Save.data[key]))))
+	check(changed.is_empty(), "progress survives a restart %s" % [changed])
 	for theme in Look.available():
 		Look.use(theme)
 		main.home()
@@ -188,7 +191,7 @@ func content() -> void:
 		check(vowel not in Content.FAR_VOWELS[vowel] and Content.FAR_VOWELS[vowel].size() == 2, "a middle %s has two other vowels beside it" % vowel)
 	for group in Content.TALK_SETS:
 		check(group.all(func(word): return word in Content.all_words() and Content.parts_of(word).size() == 3), "sound talk words have a picture and three sounds")
-	check(Content.ORDER.size() + Content.NUMBER_ORDER.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
+	check(Content.ORDER.size() + Content.ALL_NUMBERS.size() == Content.STAGES.size() and Content.STAGES.size() == Save.defaults()["rounds"].size(), "every quest has a place on the home screen and in the save")
 	check(Content.sounds_in("egg") == ["sound_e", "sound_g"], "a doubled letter is one sound")
 	check(Content.sounds_in("shell") == ["sound_sh", "sound_e", "sound_l"] and Content.sounds_in("duck")[-1] == "sound_k", "two letters can make one sound")
 	for order in Content.ORDERS.values():
@@ -719,7 +722,6 @@ func her_name() -> void:
 		await press(letter)
 	check(world.step == 5 and world.word_mistakes == 0, "small letter keys type her name")
 	Save.data["words_see"] = kept
-	Save.data["gems"] -= 1
 
 func decorating() -> void:
 	main.decorate()
@@ -728,15 +730,15 @@ func decorating() -> void:
 	await shot("decorate")
 	page.choose(Look.decorations()[0])
 	await press("z")
-	check(int(Save.data["gems"]) == Content.STAGES.size() * 6, "crystals are not spent until the word is typed")
+	check(int(Save.data["gems"]) == Content.STAGES.size(), "crystals are not spent until the word is typed")
 	await press("f")
 	await shot("decorate_typing")
 	for letter in "lag":
 		await press(letter)
-	check(Save.placed("princess") == ["flag"] and int(Save.data["gems"]) == Content.STAGES.size() * 6 - 6, "typing the word buys it")
+	check(Save.placed("princess") == ["flag"] and int(Save.data["gems"]) == Content.STAGES.size() - 2, "typing the word buys it")
 	page.choose(Look.decorations()[0])
 	check(page.item.is_empty(), "nothing can be bought twice")
-	Save.data["gems"] = 5
+	Save.data["gems"] = 1
 	page.choose(Look.decorations()[1])
 	check(page.item.is_empty(), "she needs enough crystals")
 	Save.data["gems"] = 30
@@ -769,6 +771,51 @@ func decorating() -> void:
 	await get_tree().process_frame
 	Save.data = before
 
+## The left or right arrow, for the side to choose.
+func arrow(side: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = [KEY_LEFT, KEY_RIGHT][side]
+	event.pressed = true
+	main.screen._unhandled_key_input(event)
+	await get_tree().process_frame
+
+## What happens on the last page of a quest.
+func endings() -> void:
+	main.home()
+	await press("3")
+	check(main.screen.name == "World" and main.world_index == 2 and main.screen.has_node("Stage%d" % Content.ADD), "sums have a page of their own")
+	main.play(Content.CHANGE)
+	await get_tree().process_frame
+	check(main.screen.prompt()[0] in ["say_more", "say_less"] and main.screen.prompt()[1].begins_with("num_"), "it asks what is one more than a number")
+	main.play(Content.COMPARE)
+	await get_tree().process_frame
+	var world = main.screen
+	var words: Array = world.find_children("*", "Label", true, false).filter(func(node): return node.text.is_valid_int())
+	check(words.is_empty(), "more and fewer shows no figures to choose")
+	var crystals := int(Save.data["gems"])
+	world.step = world.STEPS - 2
+	await arrow(1 - world.cards.keys().find(world.target))
+	await arrow(world.cards.keys().find(world.target))
+	await wait_until(func(): return not world.busy)
+	await arrow(world.cards.keys().find(world.target))
+	await wait_until(func(): return world.finished)
+	await get_tree().process_frame
+	check(int(Save.data["gems"]) == crystals + 1, "one crystal for a whole quest")
+	check(Save.data["first_times"][Content.STAGES[Content.COMPARE]["title"]].back() == 1, "right first times are kept for the grown-ups")
+	var touch := InputEventMouseButton.new()
+	touch.pressed = true
+	for who in ["Hero", "Met"]:
+		var node = world.get_node(who)
+		await wait_until(func(): return not node.has_meta("jumping"))
+		var start: Vector2 = node.position
+		for i in 3:
+			node.gui_input.emit(touch)
+			check(node.has_meta("jumping"), who + " does something when touched (%d)" % i)
+			node.gui_input.emit(touch)
+			await wait_until(func(): return not node.has_meta("jumping"))
+		check(node.position.is_equal_approx(start) and node.scale.is_equal_approx(Vector2.ONE) and is_zero_approx(node.rotation), who + " ends where it began")
+	main.home()
+
 func escape() -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = KEY_ESCAPE
@@ -779,7 +826,7 @@ func numbers() -> void:
 	var World := load("res://scripts/numbers_world.gd")
 	check(Content.number_keys(342) == ["num_300", "num_and", "num_40", "num_2"] and Content.number_keys(100) == ["num_100"] and Content.number_keys(13) == ["num_13"] and Content.number_keys(20) == ["num_20"], "any number can be spoken")
 	var wrong := []
-	for stage in Content.NUMBER_ORDER:
+	for stage in Content.ALL_NUMBERS:
 		for group in Content.NUMBER_SETS[Content.STAGES[stage]["id"]]:
 			for item in group:
 				main.play(stage)
@@ -845,7 +892,7 @@ func number_quest(index: int) -> void:
 	for text in world.cards.keys():
 		if text != world.target and world.mistakes < 2:
 			if index == Content.COMPARE:
-				await press(str(world.cards.keys().find(text) + 1))
+				await arrow(world.cards.keys().find(text))
 			else:
 				for figure in text:
 					await press(figure)
@@ -854,7 +901,7 @@ func number_quest(index: int) -> void:
 	while world.step < world.STEPS:
 		var before: int = world.step
 		if index == Content.COMPARE:
-			await press(str(world.cards.keys().find(world.target) + 1))
+			await arrow(world.cards.keys().find(world.target))
 		else:
 			for figure in world.target:
 				await press(figure)
@@ -874,7 +921,7 @@ func quest(index: int) -> void:
 	await get_tree().process_frame
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
-	if index in Content.NUMBER_ORDER:
+	if index in Content.ALL_NUMBERS:
 		await number_quest(index)
 		return
 	await shot(title)

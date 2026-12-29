@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "first_times": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -81,7 +81,10 @@ func next_story() -> String:
 			best = story
 	return best
 
-func finish_round(stage: int) -> void:
+## `first_times` is how many of the questions were right at the first try. Only the grown-ups' page shows it.
+func finish_round(stage: int, first_times := 0) -> void:
+	var goes: Array = data["first_times"].get(Content.STAGES[stage]["title"], [])
+	data["first_times"][Content.STAGES[stage]["title"]] = (goes + [first_times]).slice(-10)
 	data["rounds"][stage] += 1
 	data["stars"] += 1
 	store()

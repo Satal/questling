@@ -31,15 +31,15 @@ func show_page() -> void:
 	else:
 		show_letters()
 
-const SCHOOL := {"count": "Reception", "compare": "Reception", "change": "Reception", "bonds": "Reception", "add": "Reception", "take": "Reception", "next": "Reception", "tens": "Reception to Year 2", "hundreds": "Year 2 and 3"}
+const SCHOOL := {"count": "Reception", "compare": "Reception", "change": "Reception", "bonds": "Reception", "add": "Reception", "take": "Reception", "next": "Reception", "tens": "Years R to 2", "hundreds": "Year 2 and 3"}
 
 ## Every question in the number quests, coloured by how well she knows it.
 func show_numbers() -> void:
 	colour_key(84)
-	for row in Content.NUMBER_ORDER.size():
-		var stage: Dictionary = Content.STAGES[Content.NUMBER_ORDER[row]]
+	for row in Content.ALL_NUMBERS.size():
+		var stage: Dictionary = Content.STAGES[Content.ALL_NUMBERS[row]]
 		var top := 130 + row * 63
-		for part in [[stage["title"], 21, 0], [SCHOOL[stage["id"]], 15, 25]]:
+		for part in [[stage["title"], 21, 0], [SCHOOL[stage["id"]] + first_try(stage["title"]), 15, 25]]:
 			var text := Ui.label(part[0], part[1], Rect2(64, top + part[2], 230, 30))
 			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			add_child(text)
@@ -50,6 +50,10 @@ func show_numbers() -> void:
 			var spot := Rect2(290 + (i % 16) * 58, top + (i / 16) * 29, 54, 26)
 			add_child(Ui.panel(spot, state(stage["id"], items[i]), 6))
 			add_child(Ui.label(items[i].replace("v", " or ").replace("/", " to ").replace("-", "−"), 15, spot))
+
+func first_try(title: String) -> String:
+	var goes: Array = Save.data["first_times"].get(title, [])
+	return ".  %d of 6 first time" % goes.back() if goes else ""
 
 func colour_key(top: float) -> void:
 	var key := [["Knows it", KNOWN], ["Learning", LEARNING], ["Tricky at the moment", TRICKY], ["Not met yet", NEW]]
@@ -71,18 +75,28 @@ func show_letters() -> void:
 	paragraph("Missing letters found: " + gaps(), 556, 36)
 	paragraph("Words read: " + words("words_see"), 592, 64)
 	paragraph("Words spelt from sound: " + words("words_hear"), 656, 42)
+	first_tries()
 	finding_times()
+
+## Out of six, for the latest go at each quest. She is never shown a score herself.
+func first_tries() -> void:
+	var done := []
+	for stage in Content.ORDER:
+		var goes: Array = Save.data["first_times"].get(Content.STAGES[stage]["title"], [])
+		if goes:
+			done.append("%s %d" % [Content.STAGES[stage]["title"], goes.back()])
+	paragraph("Right first time, out of 6: " + (", ".join(done) if done else "nothing yet"), 458, 84, 720, 505, 15)
 
 ## One bar for each of the last days she played "Find the key". The small numbers on the letters above are averages over the last three.
 func finding_times() -> void:
 	var days: Array = Save.data["finding"].keys()
 	days.sort()
 	days = days.slice(-8)
-	var heading := Ui.label("Seconds to find a key (shorter is quicker)", 22, Rect2(720, 466, 500, 32))
+	var heading := Ui.label("Seconds to find a key (shorter is quicker)", 22, Rect2(720, 542, 500, 30))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	add_child(heading)
 	if days.is_empty():
-		var none := Ui.label("Play \"Find the key\" to start this off", 20, Rect2(720, 540, 500, 40))
+		var none := Ui.label("Play \"Find the key\" to start this off", 20, Rect2(720, 584, 500, 40))
 		none.modulate.a = 0.6
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		add_child(none)
@@ -90,7 +104,7 @@ func finding_times() -> void:
 	var times := days.map(func(day): return Save.finding_time("", [day]))
 	var tallest: float = maxf(times.max(), 5.0)
 	for i in days.size():
-		var height := maxf(6.0, 118.0 * times[i] / tallest)
+		var height := maxf(6.0, 62.0 * times[i] / tallest)
 		var x := 720 + i * 62
 		var bar := Ui.panel(Rect2(x, 668 - height, 50, height), Look.color("accent"), 6)
 		bar.name = "Day%d" % i
@@ -119,15 +133,15 @@ func grid(title: String, kind: String, items: Array, top: float) -> void:
 		if seconds >= 0:
 			add_child(Ui.label("%.0fs" % seconds, 13, Rect2(spot.position + Vector2(30, 36), Vector2(32, 20))))
 
-func paragraph(text: String, top: float, height: float) -> void:
-	var node := Ui.label(text, 20, Rect2(64, top, 630, height))
+func paragraph(text: String, top: float, height: float, left := 64.0, width := 630.0, size := 20) -> void:
+	var node := Ui.label(text, size, Rect2(left, top, width, height))
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	node.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.add_theme_constant_override("line_spacing", -6)
 	node.clip_text = true
 	add_child(node)
-	node.size = Vector2(630, height) # it grew to fit one long line before it could wrap
+	node.size = Vector2(width, height) # it grew to fit one long line before it could wrap
 
 static func mixups() -> String:
 	var all := []

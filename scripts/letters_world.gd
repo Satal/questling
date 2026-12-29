@@ -13,6 +13,9 @@ var word := "" # the word around the target, where the target is only part of it
 var gap := 0 # where the missing letter goes
 var typed := 0
 var word_mistakes := 0
+
+func first_time() -> bool:
+	return super() and word_mistakes == 0
 var keyboard: Control
 var card: Control
 var listen: Button

@@ -152,7 +152,6 @@ func ask_compare() -> void:
 		var choice := Ui.button("", 30, spot, answer.bind(str(both[i])), Ui.CREAM)
 		task.add_child(choice)
 		cards[str(both[i])] = choice
-		choice.add_child(Ui.label(str(i + 1), 22, Rect2(8, 160, 40, 36)))
 		var inside := Rect2(56, 14, 348, 172)
 		arrange(both[i], picture, inside)
 		# These are part of the button, so touching them chooses rather than counts.
@@ -165,7 +164,7 @@ func ask_change() -> void:
 	var number := int(item)
 	var more := item.ends_with("+")
 	target = str(number + 1 if more else number - 1)
-	question = Content.number_keys(number) + ["say_more" if more else "say_less"]
+	question = ["say_more" if more else "say_less"] + Content.number_keys(number)
 	ending = Content.number_keys(int(target))
 	field()
 	var picture := any_picture()
@@ -340,7 +339,16 @@ static func choices(number: int, stage: int) -> Array:
 	return out
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or event.unicode == 0:
+	if not event.is_pressed() or event.is_echo():
+		return
+	# More and fewer has no figures to choose, as they would look like an answer. The arrows point at a side instead.
+	if stage_index == Content.COMPARE and event.keycode in [KEY_LEFT, KEY_RIGHT] and not busy and not finished:
+		get_viewport().set_input_as_handled()
+		var side := 1 if event.keycode == KEY_RIGHT else 0
+		if not cards.values()[side].disabled:
+			answer(cards.keys()[side])
+		return
+	if event.unicode == 0:
 		return
 	if finished:
 		if event.unicode == KEY_SPACE:
@@ -352,8 +360,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if stage_index == Content.COMPARE:
-		if figure in ["1", "2"] and not cards.values()[int(figure) - 1].disabled:
-			answer(cards.keys()[int(figure) - 1])
 		return
 	# Numbers are typed a figure at a time, and shown as they grow.
 	typed += figure

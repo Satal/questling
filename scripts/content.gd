@@ -84,12 +84,16 @@ const TALK := 18
 
 ## Easiest first: letters, then hearing the sounds inside words, then whole words, then sentences.
 const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, TALK, MISSING, KEYS, SEE, READ, HEAR, STORY]
-## Counting, then changing by one and making 5, then adding and taking away: the order many Reception classes follow.
-const NUMBER_ORDER: Array[int] = [COUNT, COMPARE, CHANGE, BONDS, ADD, TAKE, NEXT, TENS, HUNDREDS]
+## Knowing numbers, from counting to hundreds.
+const NUMBER_ORDER: Array[int] = [COUNT, COMPARE, NEXT, TENS, HUNDREDS]
+## Changing them: by one, then making 5, then adding and taking away, the order many Reception classes follow.
+const SUM_ORDER: Array[int] = [CHANGE, BONDS, ADD, TAKE]
+const ALL_NUMBERS: Array[int] = NUMBER_ORDER + SUM_ORDER
 ## What to choose from on opening the game. Each has its own page of quests.
 const WORLDS: Array[Dictionary] = [
 	{"id": "letters", "title": "Letters", "face": "abc", "order": ORDER},
 	{"id": "numbers", "title": "Numbers", "face": "123", "order": NUMBER_ORDER},
+	{"id": "sums", "title": "Sums", "face": "+ −", "order": SUM_ORDER},
 ]
 ## The quest to finish before each one opens. The new ones branch off, so nobody's open quests ever close.
 const NEEDS := {CAPITAL: KNOW, FIRST: KNOW, TALK: KNOW, KEYS: KNOW, MISSING: KNOW, SEE: KEYS, READ: SEE, HEAR: SEE, STORY: HEAR,
@@ -140,8 +144,8 @@ const PHRASES := {
 	"say_count": "How many can you see?",
 	"say_most": "Which one has more?",
 	"say_fewer": "Which one has fewer?",
-	"say_more": "What is one more?",
-	"say_less": "What is one less?",
+	"say_more": "What is one more than",
+	"say_less": "What is one less than",
 	"say_make5": "How many more to make five?",
 	"say_make10": "How many more to make ten?",
 	"say_add": "How many altogether?",
