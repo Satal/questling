@@ -178,6 +178,14 @@ say say_left "How many are left?" 140
 say say_next "Which number is missing?" 140
 say say_number "What number is this?" 140
 say say_together "Let's count together" 140
+say say_thats "That's" 140
+say say_looking "We're looking for" 140
+say say_for "for" 125
+say say_pattern "What comes next?" 140
+say say_who "Who's playing?" 140
+say say_your_turn "Your turn!" 140
+say say_roll "Roll the dice!" 140
+for word in nanny goat igloo octopus umbrella queen red blue green yellow circle square triangle big small; do say "word_$word" "$word" 125; done
 
 # Soft, low sounds only: nothing sudden or loud.
 tone() { ffmpeg -v error -y -f lavfi -i "aevalsrc='$2':d=$3:s=44100" -af "afade=t=in:d=0.02,afade=t=out:st=$(awk "BEGIN{print $3-0.3}"):d=0.3" "assets/audio/$1.wav"; }

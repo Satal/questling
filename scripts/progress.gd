@@ -31,14 +31,14 @@ func show_page() -> void:
 	else:
 		show_letters()
 
-const SCHOOL := {"count": "Reception", "compare": "Reception", "change": "Reception", "bonds": "Reception", "add": "Reception", "take": "Reception", "next": "Reception", "tens": "Years R to 2", "hundreds": "Year 2 and 3"}
+const SCHOOL := {"count": "Reception", "pattern": "Reception", "compare": "Reception", "change": "Reception", "bonds": "Reception", "add": "Reception", "take": "Reception", "next": "Reception", "tens": "Years R to 2", "hundreds": "Year 2 and 3"}
 
 ## Every question in the number quests, coloured by how well she knows it.
 func show_numbers() -> void:
 	colour_key(84)
 	for row in Content.ALL_NUMBERS.size():
 		var stage: Dictionary = Content.STAGES[Content.ALL_NUMBERS[row]]
-		var top := 130 + row * 63
+		var top := 126 + row * 57
 		for part in [[stage["title"], 21, 0], [SCHOOL[stage["id"]] + first_try(stage["title"]), 15, 25]]:
 			var text := Ui.label(part[0], part[1], Rect2(64, top + part[2], 230, 30))
 			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -47,8 +47,14 @@ func show_numbers() -> void:
 		for group in Content.NUMBER_SETS[stage["id"]]:
 			items.append_array(group)
 		for i in items.size():
-			var spot := Rect2(290 + (i % 16) * 58, top + (i / 16) * 29, 54, 26)
+			var wide := 2 if stage["id"] == "pattern" else 1 # those are drawn, so they need more room
+			var spot := Rect2(290 + (i % (16 / wide)) * 58 * wide, top + (i / (16 / wide)) * 29, 58 * wide - 4, 26)
 			add_child(Ui.panel(spot, state(stage["id"], items[i]), 6))
+			if wide == 2:
+				var parts: PackedStringArray = items[i].split(" ")
+				for p in parts.size():
+					add_child(preload("res://scripts/patterns_world.gd").thing(parts[p], Rect2(spot.get_center().x + (p - parts.size() / 2.0) * 28 + 2, spot.position.y + 1, 24, 24)))
+				continue
 			add_child(Ui.label(items[i].replace("v", " or ").replace("/", " to ").replace("-", "−"), 15, spot))
 
 func first_try(title: String) -> String:

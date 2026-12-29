@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "first_times": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "pattern": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "first_times": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()

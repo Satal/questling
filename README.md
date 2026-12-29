@@ -15,7 +15,7 @@ Questling is extra practice. It supports school, bedtime stories and a pencil, a
 
 ## What your child does
 
-The game opens with a choice: **Letters**, **Numbers** or **Sums**.
+The game opens with a choice: **Letters**, **Numbers**, **Sums** or **Play together**. Each quest has a picture of what it is about, for children who can't read its name yet.
 
 ### Letters
 
@@ -37,10 +37,11 @@ The game opens with a choice: **Letters**, **Numbers** or **Sums**.
 | | Quest | What happens |
 |---|---|---|
 | 1 | **Count them** | Count up to 5 things, then up to 10 |
-| 2 | **More or fewer** | Pick the group that has more, or fewer |
-| 3 | **Missing number** | Fill the gap in a number line to 20, forwards and backwards |
-| 4 | **Tens and ones** | Read a number from rods of ten and single cubes, up to 100 |
-| 5 | **Hundreds** | The same, with squares of a hundred, up to 999 |
+| 2 | **Patterns** | Red, blue, red, blue. What comes next? |
+| 3 | **More or fewer** | Pick the group that has more, or fewer |
+| 4 | **Missing number** | Fill the gap in a number line to 20, forwards and backwards |
+| 5 | **Tens and ones** | Read a number from rods of ten and single cubes, up to 100 |
+| 6 | **Hundreds** | The same, with squares of a hundred, up to 999 |
 
 ### Sums
 
@@ -51,13 +52,20 @@ The game opens with a choice: **Letters**, **Numbers** or **Sums**.
 | 3 | **Adding** | Put two groups together, up to 10 |
 | 4 | **Taking away** | Some hop away. How many are left? |
 
-Touching the pictures counts them aloud. Answers can be clicked or typed with the number keys. In **More or fewer**, use the left and right arrows. After two wrong answers, the game counts everything together with your child.
+Touching the pictures counts them aloud. Answers can be clicked or typed with the number keys. In **More or fewer**, use the left and right arrows. A wrong answer is named ("That's four"), and after two the game counts everything together with your child.
 
 ![Adding three pigs and two pigs, with four numbers to choose from](docs/screenshot-numbers.png)
 
+### Play together
+
+A dice game for two, along a path of numbers to 10 or 20. Roll, then hop on one square at a time while the game counts from where you are standing: "four, five, six".
+Take turns with your child, or let their friend play the other piece. Everyone reaches the castle, so nobody loses.
+
+![A path of numbers from 1 to 10, with Princess Wren and a friend standing on it](docs/screenshot-path.png)
+
 ### Rewards
 
-Each finished quest earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
+Each finished quest or dice game earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
 place them. At the end of a quest, touch Princess Wren and she swings her wooden play sword. She and her friend can jump, twirl and wiggle too. Finishing quests opens new ones, and each ends with something to write on paper.
 
 **My words** is a book that fills up with every word your child has read or spelt without help. Touching a word sounds it out, then says it.
@@ -127,6 +135,7 @@ Hold the **Grown-ups** button on the home screen for two seconds. It has four pa
 | 1 to 9, and 0 for the tenth | Start a quest from its page |
 | Left and right | Turn the pages of *My words* |
 | 0 to 9 | Type the answer in a number quest |
+| Space, then Space or the right arrow | Roll the dice, then hop, in **Play together** |
 | 1 or 2 | Choose a group in *More or fewer* |
 | 1 to 3 | Choose a picture in *Sound talk* and *Read and find* |
 | Space | Carry on after finishing a quest |
@@ -164,7 +173,7 @@ godot --headless res://tests/tests.tscn
 ```
 
 - `scripts/content.gd` holds the letters, words and quests.
-- `scripts/quest.gd` is what every quest shares. `scripts/letters_world.gd` and `scripts/numbers_world.gd` ask the questions. `scripts/decorate.gd` runs the castle shop.
+- `scripts/quest.gd` is what every quest shares. `scripts/letters_world.gd` and `scripts/numbers_world.gd` ask the questions, with `scripts/patterns_world.gd` for patterns. `scripts/path.gd` is the dice game. `scripts/decorate.gd` runs the castle shop.
 - `tools/make_assets.sh` makes the computer voice and stand-in pictures.
 </details>
 

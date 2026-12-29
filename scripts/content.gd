@@ -42,25 +42,26 @@ static var STORIES: Dictionary = JSON.parse_string(FileAccess.get_file_as_string
 
 ## A quest's place in this list is how saved progress knows it, so new ones go at the end. ORDER is what she sees.
 const STAGES: Array[Dictionary] = [
-	{"id": "know", "title": "Know the letters", "say": "say_find"},
-	{"id": "keys", "title": "Find the key", "say": "say_press"},
-	{"id": "see", "title": "Type what you see", "say": "say_type"},
-	{"id": "hear", "title": "Type what you hear", "say": "say_listen"},
-	{"id": "story", "title": "Finish the story", "say": "say_story"},
-	{"id": "capital", "title": "Big letters", "say": "say_capital"},
-	{"id": "first", "title": "First sounds", "say": "say_first"},
-	{"id": "missing", "title": "Missing letter", "say": "say_missing"},
-	{"id": "read", "title": "Read and find", "say": "say_read"},
-	{"id": "count", "title": "Count them"},
-	{"id": "compare", "title": "More or fewer"},
-	{"id": "change", "title": "One more, one less"},
-	{"id": "next", "title": "Missing number"},
-	{"id": "tens", "title": "Tens and ones"},
-	{"id": "hundreds", "title": "Hundreds"},
-	{"id": "bonds", "title": "Make 5 and 10"},
-	{"id": "add", "title": "Adding"},
-	{"id": "take", "title": "Taking away"},
-	{"id": "talk", "title": "Sound talk", "say": "say_talk"},
+	{"id": "know", "face": "a", "title": "Know the letters", "say": "say_find"},
+	{"id": "keys", "face": "⌨️", "title": "Find the key", "say": "say_press"},
+	{"id": "see", "face": "cat", "title": "Type what you see", "say": "say_type"},
+	{"id": "hear", "face": "🔊", "title": "Type what you hear", "say": "say_listen"},
+	{"id": "story", "face": "📖", "title": "Finish the story", "say": "say_story"},
+	{"id": "capital", "face": "Aa", "title": "Big letters", "say": "say_capital"},
+	{"id": "first", "face": "s...", "title": "First sounds", "say": "say_first"},
+	{"id": "missing", "face": "c_t", "title": "Missing letter", "say": "say_missing"},
+	{"id": "read", "face": "🔍", "title": "Read and find", "say": "say_read"},
+	{"id": "count", "face": "1 2 3", "title": "Count them"},
+	{"id": "compare", "face": "●● ●", "title": "More or fewer"},
+	{"id": "change", "face": "+1", "title": "One more, one less"},
+	{"id": "next", "face": "1 _ 3", "title": "Missing number"},
+	{"id": "tens", "face": "10", "title": "Tens and ones"},
+	{"id": "hundreds", "face": "100", "title": "Hundreds"},
+	{"id": "bonds", "face": "5 10", "title": "Make 5 and 10"},
+	{"id": "add", "face": "2 + 1", "title": "Adding"},
+	{"id": "take", "face": "3 − 1", "title": "Taking away"},
+	{"id": "talk", "face": "s-u-n", "title": "Sound talk", "say": "say_talk"},
+	{"id": "pattern", "face": "● ■ ●", "title": "Patterns"},
 ]
 const KNOW := 0
 const KEYS := 1
@@ -81,11 +82,12 @@ const BONDS := 15
 const ADD := 16
 const TAKE := 17
 const TALK := 18
+const PATTERN := 19
 
 ## Easiest first: letters, then hearing the sounds inside words, then whole words, then sentences.
 const ORDER: Array[int] = [KNOW, CAPITAL, FIRST, TALK, MISSING, KEYS, SEE, READ, HEAR, STORY]
 ## Knowing numbers, from counting to hundreds.
-const NUMBER_ORDER: Array[int] = [COUNT, COMPARE, NEXT, TENS, HUNDREDS]
+const NUMBER_ORDER: Array[int] = [COUNT, PATTERN, COMPARE, NEXT, TENS, HUNDREDS]
 ## Changing them: by one, then making 5, then adding and taking away, the order many Reception classes follow.
 const SUM_ORDER: Array[int] = [CHANGE, BONDS, ADD, TAKE]
 const ALL_NUMBERS: Array[int] = NUMBER_ORDER + SUM_ORDER
@@ -111,6 +113,8 @@ static func after(stage: int) -> Array:
 ## The questions in each number quest, in small sets. Like the word sets, each opens once every question in the one
 ## before has been answered. "3v1" is three beside one, "4-" is one less than four, "3/5" is making five from three.
 const NUMBER_SETS := {
+	# A pattern is the part that repeats. Red and green are never together, as some children can't tell them apart.
+	"pattern": [["red blue", "yellow green", "cat dog", "circle square", "big small"], ["red red blue", "green yellow yellow", "duck duck fish", "circle square square"], ["red blue yellow", "circle square triangle", "cat dog pig"]],
 	"count": [["1", "2", "3", "4", "5"], ["6", "7", "8", "9", "10"]],
 	"compare": [["1v3", "1v4", "2v4", "2v5", "1v5", "3v5"], ["1v2", "2v3", "3v4", "4v5"], ["3v6", "5v8", "6v10", "4v9", "6v7", "7v9", "9v10"]],
 	"change": [["1+", "2+", "3+", "4+"], ["2-", "3-", "4-", "5-"], ["5+", "6+", "7+", "8+", "9+"], ["6-", "7-", "8-", "9-", "10-"]],
@@ -153,7 +157,30 @@ const PHRASES := {
 	"say_next": "Which number is missing?",
 	"say_number": "What number is this?",
 	"say_together": "Let's count together",
+	"say_thats": "That's",
+	"say_looking": "We're looking for",
+	"say_for": "for",
+	"say_pattern": "What comes next?",
+	"say_who": "Who's playing?",
+	"say_your_turn": "Your turn!",
+	"say_roll": "Roll the dice!",
 }
+
+## Something to remember each sound by: "n for nanny". The words at the end only finish with their sound, so they are
+## said without the "for".
+const LETTER_WORDS := {
+	"a": "ant", "b": "bus", "c": "cat", "d": "dog", "e": "egg", "f": "fish", "g": "goat", "h": "hat", "i": "igloo",
+	"j": "jam", "k": "king", "l": "log", "m": "mug", "n": "nanny", "o": "octopus", "p": "pig", "q": "queen", "r": "rat",
+	"s": "sun", "t": "tent", "u": "umbrella", "v": "van", "w": "web", "y": "yak", "z": "zip", "sh": "ship", "ch": "chick",
+	"qu": "queen", "x": "box", "th": "moth", "ng": "wing", "ck": "duck",
+}
+const SOUND_LAST: Array[String] = ["x", "th", "ng", "ck"]
+const PATTERN_WORDS: Array[String] = ["red", "blue", "green", "yellow", "circle", "square", "triangle", "big", "small"]
+
+static func letter_words(letter: String) -> Array:
+	if letter not in LETTER_WORDS:
+		return [sound_key(letter)]
+	return [sound_key(letter)] + ([] if letter in SOUND_LAST else ["say_for"]) + [word_key(LETTER_WORDS[letter])]
 
 ## Letters children often mix up, offered as wrong answers so telling them apart gets practised.
 const LOOKALIKES := {
@@ -299,7 +326,7 @@ static func voice_keys(theme_words: Array = []) -> Array[String]:
 	for letter in letters:
 		out.append("name_" + letter)
 	out.append_array(number_voice_keys())
-	for word in theme_words + all_words() + TRICKY + story_words():
+	for word in theme_words + all_words() + TRICKY + story_words() + LETTER_WORDS.values() + PATTERN_WORDS:
 		if word_key(word) not in out:
 			out.append(word_key(word))
 	for phrase in PHRASES:

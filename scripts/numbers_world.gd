@@ -386,10 +386,14 @@ func answer(chosen: String) -> void:
 		cards[chosen].disabled = true
 		hero.texture = Look.picture("hero_think")
 		Voice.effect("soft")
-		if mistakes >= HINT_AFTER_WRONG or stage_index == Content.COMPARE:
+		if stage_index == Content.COMPARE:
+			helped = true
+			Voice.say(that_is(chosen) + prompt())
+			Ui.bounce(cards[target], 1.25)
+		elif mistakes >= HINT_AFTER_WRONG:
 			help()
 		else:
-			Voice.say(prompt())
+			Voice.say(that_is(chosen) + prompt())
 		return
 	Save.record(kind, item, mistakes == 0 and not helped)
 	round_number += 1
@@ -404,12 +408,16 @@ func answer(chosen: String) -> void:
 			_: sum.text += " = " + target
 	celebrate(ending, 0.9 + 0.55 * ending.size())
 
-## Counts everything aloud with her, one at a time, and then shows which card it was.
+## Says which number was chosen, so a wrong answer teaches that number too.
+func that_is(chosen: String) -> Array:
+	return ["say_thats"] + Content.number_keys(int(chosen))
+
+## Counts everything aloud with her, one at a time, and then says the whole answer, which is the reason why.
 func help() -> void:
 	helped = true
 	var mine := round_number
 	if things.is_empty():
-		Voice.say(prompt())
+		Voice.say(ending)
 		Ui.bounce(cards[target], 1.25)
 		return
 	counted.clear()
@@ -427,8 +435,7 @@ func help() -> void:
 		Voice.say(said)
 		await get_tree().create_timer(0.35 + 0.55 * said.size()).timeout
 	if still_asking(mine):
-		if stage_index in [Content.TENS, Content.HUNDREDS]:
-			Voice.say(ending)
+		Voice.say(ending)
 		Ui.bounce(cards[target], 1.25)
 
 func still_asking(which: int) -> bool:

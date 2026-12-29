@@ -25,6 +25,10 @@ Sources were last read in December 2026. Corrections are welcome: please open an
 | England's guidance puts formal typing lessons in Years 5 and 6. Before that, getting used to a keyboard is enough. [2] | There is no finger drill, no speed score and no timer. Touch typing is a later step, not a goal for now. |
 | Rewards can crowd out learning when they become the point of an app. [5] Their effect on motivation wears off. [1] | There are no scores, streaks, leaderboards, adverts or prizes to buy with money. One crystal comes from each finished quest, however many tries it took, and it is spent by typing another word. This is a compromise, and we will change it if children start chasing crystals. |
 | Feedback about the answer itself helps. [5] | A wrong key or a long wait repeats the sound and lights a patch of the on-screen keyboard. The patch shrinks each time until only the right key is left. There is no buzzer and no way to lose. |
+| A review of 23 maths apps found that the ones where children learnt most combined praise, steps that get harder, and saying *why* an answer is right or wrong. It could not show that any one of these was the cause. [16] | A wrong choice is named: "That's *m*. We're looking for *n*." After two wrong numbers the game counts everything, then says the whole answer. If naming the right one would give it away, it only names the wrong one. |
+| Playing a number board game in a straight line helped preschoolers with counting and comparing numbers, in small studies. [17] A later one found that counting on from the square you are on ("four, five, six") mattered. [18] | "Play together" is that game, for a child and a grown-up. Each hop says the number of the square. |
+| Few apps get children playing with another person. In a study of 124 popular ones, it was the weakest area of all. [5] | "Play together" needs turns, and is better with you than with the computer. |
+| Children aged 3 and 4 should be meeting simple patterns. [19] Those who are good at patterns tend to do better at maths later, though that doesn't prove practice is the reason. [20] | "Patterns" starts with two things taking turns, then moves to patterns such as red, red, blue. The first few are chanted aloud. |
 | Learning is stronger when words come back after a gap. Studies with preschoolers show this for new words, though we found none on letter sounds. [6] | Letters and words that were hard come back more often, and known ones still turn up now and then. |
 | For ages 2 to 5, UK advice is no more than one hour of screens a day in total, together with an adult where possible, and none at mealtimes or in the hour before bed. [7] | A daily time limit is built in, set to 30 minutes to begin with. It never cuts a quest short. A red circle that slowly empties shows how much is left, so stopping is not a surprise. |
 
@@ -50,6 +54,9 @@ one line on the screen, and their sound is spoken for each of them.
 **Treasure words.** Words like "princess" are there because children love them. Most cannot be sounded out yet, so the game
 says the whole word and spells it with letter names. The few that can be sounded out, such as "ring", are.
 
+**Something to remember each letter by.** After the right answer, the game says "n for nanny" and shows her picture. Every word starts with the sound the
+letter makes, so *g* is for goat, never giraffe. A few sounds, such as *x* and *ng*, only come at the end of words, so those say the sound and then the word: box, wing.
+
 **Not covered yet.** Vowel sounds written with two or three letters (ai, ee, igh), and which finger goes where.
 
 **Small steps between letters and words.** Knowing the letter sounds and spelling a whole word are a long way apart, so there are
@@ -65,7 +72,7 @@ The number quests follow the order of units that schools using Power Maths often
 making 5, numbers to 10, adding to 10, making 10, taking away, counting on and back, then numbers to 20. Questling is not connected with, or approved by, Power Maths.
 
 - **By the end of Reception**, the goal in England is a deep understanding of numbers to 10, seeing up to 5 without counting,
-  knowing the pairs that make 5 (and some that make 10) by heart, and counting past 20. [12] Quests 1 to 7 are built around that.
+  knowing the pairs that make 5 (and some that make 10) by heart, and counting past 20. [12] The first quests on the Numbers and Sums pages are built around that.
 - **Tens and hundreds come later at school.** The national curriculum counts and writes numbers to 100 in Year 1, splits them into tens and ones in Year 2, and reaches
   hundreds, tens and ones in Year 3. [13] Those two quests are for children who are keen, and there is no hurry.
 - **Things first, figures second.** Every sum is shown with pictures to count, and the figures sit underneath. The + and − signs are Year 1 work. [13]
@@ -101,3 +108,8 @@ What helps most is counting real things: stairs, peas, socks. Ask "how many?" an
 13. Department for Education, [National curriculum: mathematics programmes of study](https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study/national-curriculum-in-england-mathematics-programmes-of-study).
 14. Reading Rockets, [The development of phonological skills](https://www.readingrockets.org/topics/developmental-milestones/articles/development-phonological-skills). An American table of the ages by which 80 to 90% of children have each skill.
 15. Gonzalez-Frey and Ehri (2020), [summary of a study of connected and separate sounds](https://www.readingrockets.org/research-by-topic/connected-phonation-more-effective-segmented-phonation-teaching-beginning-readers).
+16. Outhwaite and others (2023), [Understanding how educational maths apps can enhance learning](https://discovery.ucl.ac.uk/10170561/1/Outhwaite%20et%20al.%202023.pdf). The link with learning comes from comparing a small group of tested apps.
+17. What Works Clearinghouse, [review of a 2008 study of number board games](https://ies.ed.gov/ncee/WWC/Study/73664). We read a summary, not the full paper.
+18. Laski and Siegler (2013), [Learning from number board games](https://www.cmu.edu/dietrich/psychology/cs/research-teaching/docs/2013LaskiSieglerNumberBoardGames.pdf). We read a summary, not the full paper.
+19. Department for Education, [Help for early years providers: patterns](https://help-for-early-years-providers.education.gov.uk/areas-of-learning/mathematics/patterns).
+20. Fyfe, Rittle-Johnson and Farran (2019), [a study of early pattern skills and later maths](https://cdn.vanderbilt.edu/t2-my/my-prd/wp-content/uploads/sites/1185/2020/04/Fyfe_RittleJohnson_Farran_2019_JEP.pdf). We read a summary, not the full paper.

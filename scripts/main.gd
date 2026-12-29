@@ -84,6 +84,11 @@ func home() -> void:
 		tile.add_child(Ui.label(world["face"], 82, Rect2(0, 24, 200, 130)))
 		tile.add_child(Ui.label(world["title"], 36, Rect2(0, 158, 200, 60)))
 		page.add_child(tile)
+	var together := Ui.button("", 30, Rect2(40, 424, 412, 92), path, Look.color("tile_3"))
+	together.name = "Together"
+	together.add_child(Ui.label("🎲", 48, Rect2(14, 0, 90, 92)))
+	together.add_child(Ui.label("Play together", 36, Rect2(100, 0, 300, 92)))
+	page.add_child(together)
 	if Look.decorations():
 		page.add_child(Ui.button("Decorate", 30, Rect2(815, 20, 170, 96), decorate, Look.color("accent")))
 	page.add_child(Ui.button("My words", 30, Rect2(1000, 20, 180, 96), my_book, Look.color("tile_3")))
@@ -123,7 +128,13 @@ func open_world(which: int) -> void:
 		var tile := Ui.button("", 30, spot, play.bind(i), Look.color(["tile_0", "tile_1", "tile_2", "tile_3", "accent"][place % 5]))
 		tile.name = "Stage%d" % i
 		tile.disabled = not open
-		var number := Ui.label(str(place + 1) if open else "🔒", int(pitch * 0.42), Rect2(0, 0, 186, pitch * 0.6))
+		# A picture of the game, as she can't read its name yet. The small number is the key that opens it.
+		var face: String = Content.STAGES[i]["face"] if open else "🔒"
+		var number := Ui.label(face, int(pitch * (0.42 if face.length() < 4 else 0.34)), Rect2(0, 0, 186, pitch * 0.62))
+		if open:
+			var key := Ui.label(str((place + 1) % 10), 16, Rect2(8, 4, 24, 24))
+			key.modulate.a = 0.55
+			tile.add_child(key)
 		var caption := Ui.label(Content.STAGES[i]["title"], 19, Rect2(0, pitch * 0.58, 186, pitch * 0.28))
 		tile.add_child(number)
 		tile.add_child(caption)
@@ -158,7 +169,7 @@ func _process(delta: float) -> void:
 	Engine.max_fps = CALM_FPS if screen and screen.name in ["Home", "World", "Rest"] and since_input > CALM_AFTER else 0
 	# Music only where there is nothing to listen for, and not in an empty room.
 	Voice.tune = {"Home": "home", "World": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
-	if screen and screen.name in ["Quest", "Decorate", "Book"] and since_input < IDLE_AFTER:
+	if screen and screen.name in ["Quest", "Decorate", "Book", "Path"] and since_input < IDLE_AFTER:
 		Save.play_time(delta)
 	var playing: bool = screen != null and screen.name not in ["GrownUps", "Progress", "Rest"]
 	if playing:
@@ -194,6 +205,16 @@ func my_book() -> void:
 	page.closed.connect(home)
 	show_screen(page, "home")
 
+## A dice game for two, along a path of numbers.
+func path() -> void:
+	if Save.time_is_up():
+		rest()
+		return
+	var page := preload("res://scripts/path.gd").new()
+	page.closed.connect(home)
+	page.again.connect(path)
+	show_screen(page)
+
 func visit() -> void:
 	var page := preload("res://scripts/visit.gd").new()
 	page.closed.connect(func(): open_world(world_index))
@@ -213,12 +234,13 @@ func play(index: int) -> void:
 		return
 	world_index = Content.WORLDS.find(Content.world_of(index))
 	var numbers := index in Content.ALL_NUMBERS
-	var page: Control = load("res://scripts/%s_world.gd" % ("numbers" if numbers else "letters")).new()
+	var kind := "patterns" if index == Content.PATTERN else "numbers" if numbers else "letters"
+	var page: Control = load("res://scripts/%s_world.gd" % kind).new()
 	page.stage_index = index
 	page.closed.connect(func(): open_world(world_index))
 	page.again.connect(play)
 	# Number quests visit the same places as the letter quests.
-	show_screen(page, "background_%d" % (index - Content.COUNT if numbers else Content.FIRST if index == Content.TALK else index))
+	show_screen(page, "background_%d" % (5 if index == Content.PATTERN else index - Content.COUNT if numbers else Content.FIRST if index == Content.TALK else index))
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
@@ -229,6 +251,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				home()
 		elif screen.name == "Home" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Content.WORLDS.size():
 			open_world(event.unicode - KEY_1)
+		elif screen.name == "Home" and event.unicode == KEY_1 + Content.WORLDS.size():
+			path()
 		elif screen.name == "World" and event.unicode >= KEY_0 and event.unicode <= KEY_9:
 			var order: Array = Content.WORLDS[world_index]["order"]
 			var place := posmod(event.unicode - KEY_1, 10) # 0 is the tenth

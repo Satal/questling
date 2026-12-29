@@ -90,4 +90,5 @@ func story_picture(story: String) -> Texture2D:
 func word_picture(word: String) -> Texture2D:
 	if word in treasure_words():
 		return picture(info["words"][word])
-	return load("res://assets/words/%s.png" % word)
+	var file := "res://assets/words/%s.png" % word
+	return load(file) if ResourceLoader.exists(file) else null

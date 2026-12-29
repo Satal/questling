@@ -231,8 +231,9 @@ static func gap_in(text: String, kind: String) -> int:
 
 ## The word sounded out with a light moving along it, the empty box included: help that lets her hear the answer
 ## without being told it.
-func sound_it_out() -> void:
-	speak(Content.sounds_in(word) + [Content.word_key(word)], SOUND_GAP, card.sounds())
+func sound_it_out(before: Array = []) -> void:
+	# Nothing lights up while the first part is said.
+	speak(before + Content.sounds_in(word) + [Content.word_key(word)], SOUND_GAP, before.map(func(_key): return []) + card.sounds())
 
 ## A word to read, and three pictures. Nothing says the word until she has found it.
 func ask_read() -> void:
@@ -396,7 +397,7 @@ func answer(letter: String) -> void:
 			show_shapes()
 			celebrate(["say_shapes"], 2.4)
 		else:
-			celebrate([])
+			remember()
 
 func wrong(letter: String) -> void:
 	mistakes += 1
@@ -409,18 +410,30 @@ func wrong(letter: String) -> void:
 	if keyboard or mistakes >= HINT_AFTER_WRONG:
 		help()
 	Voice.effect("soft")
-	say_again()
+	say_again(letter)
 
-## The question once more, with a little more help than before.
-func say_again() -> void:
+## What to say about a wrong choice: which one it was, and what is wanted instead. Sounds that can't be told apart, such as
+## c and k, are left out, and typing a word keeps to one short sound so that it never drags.
+func why(chosen: String) -> Array:
+	if chosen == "" or stage_index in SPELLING:
+		return []
+	if stage_index in PICTURES:
+		return ["say_thats", Content.word_key(chosen)]
+	if Content.sound_key(chosen) == Content.sound_key(target) or Content.same_sound(chosen, target):
+		return []
+	return ["say_thats", Content.sound_key(chosen)] + (["say_looking"] if stage_index in [Content.KNOW, Content.KEYS, Content.CAPITAL] else [])
+
+## The question once more, after saying what the wrong choice was, with a little more help than before.
+func say_again(chosen := "") -> void:
+	var reason := why(chosen)
 	if stage_index in SPELLING:
 		speak([cue()])
 	elif stage_index == Content.MISSING:
-		sound_it_out()
+		sound_it_out(reason)
 	elif stage_index == Content.TALK and mistakes >= HINT_AFTER_WRONG:
-		speak(prompt() + [Content.word_key(target)])
+		speak(reason + prompt() + [Content.word_key(target)])
 	else:
-		speak(prompt(), prompt_gap())
+		speak(reason + prompt(), prompt_gap())
 
 func help() -> void:
 	if keyboard:
@@ -446,7 +459,7 @@ func right_in_new() -> void:
 	match stage_index:
 		Content.CAPITAL:
 			Ui.bounce(cards[target], 1.25)
-			celebrate([Content.sound_key(target)], 1.6)
+			remember()
 		Content.FIRST:
 			Ui.bounce(cards[target], 1.25)
 			celebrate([Content.sound_key(target), Content.word_key(word)], 1.6)
@@ -491,6 +504,24 @@ func right_in_word() -> void:
 	else:
 		# Every word ends with its sounds running together, so she keeps hearing how it is done.
 		celebrate(Content.sounds_in(target) + [Content.word_key(target)], 1.6, card.sounds())
+
+## "n for nanny", with her picture. It only comes after the right answer, so it never gives one away.
+func remember() -> void:
+	var words := Content.letter_words(target)
+	var art := Look.word_picture(Content.LETTER_WORDS[target]) if target in Content.LETTER_WORDS else null
+	if art:
+		var spot := Rect2(255, 40, 240, 240)
+		if target in cards:
+			for choice in cards:
+				cards[choice].visible = choice == target
+			var beside := 205.0 if cards[target].position.x < 640 else -205.0
+			spot = Rect2(cards[target].position + Vector2(beside, 0), cards[target].size)
+		var frame := Ui.panel(spot)
+		frame.name = "Remember"
+		frame.add_child(Ui.picture(art, Rect2(Vector2(16, 16), spot.size - Vector2(32, 32))))
+		task.add_child(frame)
+		Ui.bounce(frame, 1.15)
+	celebrate(words, maxf(0.7, Voice.length_of(words) - 0.5))
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:

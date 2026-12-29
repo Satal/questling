@@ -4,6 +4,7 @@ extends Node
 
 var failures := 0
 var shots := ""
+var part := "" # `--part=games` or `--part=quests` runs half of the tests, so both halves can run side by side
 var main: Control
 
 func check(ok: bool, what: String) -> void:
@@ -70,6 +71,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shots = arg.trim_prefix("--shots=")
+		if arg.begins_with("--part="):
+			part = arg.trim_prefix("--part=")
 	Save.path = "user://test_progress.json"
 	Voice.folder = "user://test_recordings"
 	Voice.made_folder = "user://test_generated"
@@ -84,6 +87,12 @@ func _ready() -> void:
 	await shot("home")
 	check(Save.unlocked(0) and not Save.unlocked(1), "only the first stage starts open")
 	Engine.time_scale = 4.0 if shots else 8.0
+	if part == "games":
+		await games()
+		print("\n%d failed" % failures)
+		forget_saves()
+		get_tree().quit(failures)
+		return
 	for index in Content.STAGES.size():
 		await quest(index)
 	check(int(Save.data["stars"]) == Content.STAGES.size(), "every quest earns a star")
@@ -103,6 +112,8 @@ func _ready() -> void:
 	no_repeats()
 	await missing_letters()
 	await sound_talk()
+	if part == "":
+		await games()
 	await book()
 	await friends_again()
 	numbers()
@@ -435,7 +446,7 @@ func missing_letters() -> void:
 	await shot("middle")
 	check(main.screen.target == "i" and "e" not in main.screen.cards, "missing: p_g asks for i, and never offers e")
 	await press("z")
-	check(main.screen.lit.size() == 3 and Voice.queue.back() == "word_pig", "missing: help sounds the word out, one box at a time")
+	check(main.screen.lit.slice(-3) == main.screen.card.sounds() and Voice.queue.back() == "word_pig", "missing: help sounds the word out, one box at a time")
 	await get_tree().create_timer(2.0).timeout
 	await shot("middle_help")
 	await press("i")
@@ -832,7 +843,7 @@ func numbers() -> void:
 	var World := load("res://scripts/numbers_world.gd")
 	check(Content.number_keys(342) == ["num_300", "num_and", "num_40", "num_2"] and Content.number_keys(100) == ["num_100"] and Content.number_keys(13) == ["num_13"] and Content.number_keys(20) == ["num_20"], "any number can be spoken")
 	var wrong := []
-	for stage in Content.ALL_NUMBERS:
+	for stage in Content.ALL_NUMBERS.filter(func(which): return which != Content.PATTERN):
 		for group in Content.NUMBER_SETS[Content.STAGES[stage]["id"]]:
 			for item in group:
 				main.play(stage)
@@ -886,6 +897,124 @@ func sum_of(stage: int, item: String, world) -> int:
 		Content.TAKE: return a - b
 	return a
 
+## A wrong choice is named, so that a mistake teaches something too.
+func games() -> void:
+	await reasons()
+	patterns()
+	await path_game()
+
+func reasons() -> void:
+	Save.data["unlock_all"] = true
+	Save.data["limit_minutes"] = 0
+	main.play(Content.KNOW)
+	await get_tree().process_frame
+	var world = main.screen
+	world.step = 2
+	world.target = "n"
+	check(world.why("m") == ["say_thats", "sound_m", "say_looking"], "know: a wrong letter is named")
+	world.target = "c"
+	check(world.why("k") == [], "know: but not when it sounds just the same")
+	world.ask()
+	var wanted: String = world.target
+	world.answer(wanted)
+	check(world.task.has_node("Remember") and world.step == 3, "know: the right letter brings a picture to remember it by (%s)" % wanted)
+	await shot("remember")
+	for letter in Content.LETTER_WORDS:
+		var word: String = Content.LETTER_WORDS[letter]
+		var part: String = Content.parts_of(word)[-1 if letter in Content.SOUND_LAST else 0]
+		if Look.word_picture(word) == null or Content.sound_key(part) != Content.sound_key(letter):
+			check(false, "%s for %s has a picture and the right sound" % [letter, word])
+	main.play(Content.FIRST)
+	await get_tree().process_frame
+	check("say_looking" not in main.screen.why("z" if main.screen.target != "z" else "b"), "first: the answer is not given away")
+	main.play(Content.COUNT)
+	await get_tree().process_frame
+	check(main.screen.that_is("4") == ["say_thats", "num_4"], "count: a wrong number is named")
+	Save.data["unlock_all"] = false
+	main.home()
+
+func patterns() -> void:
+	var words := []
+	for group in Content.NUMBER_SETS["pattern"]:
+		for item in group:
+			for word in item.split(" "):
+				if Voice.stream_for("word_" + word) == null or (word not in Content.PATTERN_WORDS and Look.word_picture(word) == null):
+					words.append(word)
+			if "red" in item.split(" ") and "green" in item.split(" "):
+				words.append(item)
+	check(words.is_empty(), "every pattern can be drawn and said %s" % [words])
+
+func pattern_quest() -> void:
+	var world = main.screen
+	await shot("pattern")
+	var wrong := []
+	while world.step < world.STEPS:
+		var before: int = world.step
+		var size: int = world.unit.size()
+		if world.target != world.line[world.line.size() - size] or world.target not in world.cards or world.line.size() < size * 2:
+			wrong.append(world.line)
+		if "red" in world.cards and "green" in world.cards:
+			wrong.append(world.cards.keys())
+		if before == 0:
+			for i in world.cards.size():
+				if world.cards.keys()[i] != world.target:
+					await press(str(i + 1))
+			check(world.step == 0 and world.helped, "pattern: wrong choices don't move on, and help comes")
+			await shot("pattern_help")
+		await press(str(world.cards.keys().find(world.target) + 1))
+		if world.step == before:
+			check(false, "pattern: the right number key answers it")
+			return
+		if world.step == 5:
+			await shot("pattern_right")
+		if not await wait_until(func(): return not world.busy or int(Save.data["rounds"][Content.PATTERN]) > 0):
+			check(false, "pattern: the next question arrives")
+			return
+	check(wrong.is_empty(), "pattern: the answer always carries the pattern on %s" % [wrong])
+	check(await wait_until(func(): return int(Save.data["rounds"][Content.PATTERN]) == 1), "pattern: the quest can be finished")
+	await shot("pattern_done")
+
+func path_game() -> void:
+	Save.data["limit_minutes"] = 0
+	for go in [[10, "Two"], [20, "One"]]:
+		main.home()
+		await press("4")
+		check(main.screen.name == "Path", "path: it opens from the home page")
+		var game = main.screen
+		game.get_node("To%d" % go[0]).pressed.emit()
+		await get_tree().process_frame
+		await shot("path_choose")
+		game.get_node(go[1]).pressed.emit()
+		await get_tree().process_frame
+		var gems := int(Save.data["gems"])
+		var turns := [0, 0]
+		var seen := -1
+		var checked := false
+		for i in 60000:
+			if game.state == game.DONE:
+				break
+			if game.state == game.ROLL and not game.friend_moves():
+				if seen != game.turn:
+					turns[game.turn] += 1
+				seen = game.turn
+				if go[1] == "Two" and turns == [1, 0]:
+					await shot("path_start")
+				await press(" ")
+			elif game.state == game.HOP and not game.friend_moves():
+				if not checked:
+					checked = true
+					var before: Array = game.places.duplicate()
+					game.choose_square(go[0])
+					check(game.places == before and "say_looking" in [Voice.last_played] + Voice.queue, "path: a wrong square is named and nobody moves")
+				game.choose_square(game.next_square())
+				if game.places.max() == 7:
+					await shot("path_%d" % go[0])
+			await get_tree().process_frame
+		check(game.state == game.DONE and game.places == [go[0], go[0]], "path: everybody gets to %d" % go[0])
+		check(int(Save.data["gems"]) == gems + 1, "path: one crystal for the game")
+		await shot("path_done")
+	main.home()
+
 func number_quest(index: int) -> void:
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
@@ -927,6 +1056,9 @@ func quest(index: int) -> void:
 	await get_tree().process_frame
 	var world = main.screen
 	var title: String = Content.STAGES[index]["id"]
+	if index == Content.PATTERN:
+		await pattern_quest()
+		return
 	if index in Content.ALL_NUMBERS:
 		await number_quest(index)
 		return

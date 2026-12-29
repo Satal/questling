@@ -82,10 +82,14 @@ func start_question() -> void:
 	hero.texture = Look.picture("hero_idle")
 
 func add_listen_button(rect: Rect2) -> Button:
-	var button := Ui.button("", 30, rect, func(): speak(prompt(), prompt_gap()), Look.color("accent"))
+	var button := Ui.button("", 30, rect, func(): listen_again(), Look.color("accent"))
 	button.add_child(Ui.picture(load("res://assets/speaker.png"), Rect2(rect.size * 0.18, rect.size * 0.64)))
 	task.add_child(button)
 	return button
+
+## What the Listen button does.
+func listen_again() -> void:
+	speak(prompt(), prompt_gap())
 
 ## Nothing is asked twice in one quest.
 func next_from(kind: String, pool: Array) -> String:
