@@ -27,7 +27,10 @@ func _ready() -> void:
 	_centre()
 	if "--fullscreen" in OS.get_cmdline_user_args():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	home()
+	if Save.player_files().size() > 1:
+		who()
+	else:
+		home()
 
 func _centre() -> void:
 	stage.position = (size - STAGE_SIZE) / 2
@@ -61,9 +64,50 @@ func rest() -> void:
 	page.add_child(Ui.panel(Rect2(40, 150, 560, 250)))
 	page.add_child(Ui.label("🌙", 80, Rect2(40, 160, 560, 110)))
 	page.add_child(Ui.label("All done for now!" if Save.in_session() else "See you tomorrow!", 52, Rect2(40, 275, 560, 90)))
+	add_player_button(page)
 	add_grown_ups_button(page)
 	show_screen(page, "home")
 	Voice.say(["say_later" if Save.in_session() else "say_rest"])
+
+## Who is playing today? Only asked when there is more than one child.
+func who() -> void:
+	var page := Control.new()
+	page.name = "Who"
+	page.add_child(Ui.panel(Rect2(340, 24, 600, 96)))
+	page.add_child(Ui.label("Who's playing?", 54, Rect2(340, 24, 600, 96)))
+	var all := Save.players()
+	var across := all.size() if all.size() < 5 else 3
+	var tall := 420.0 if all.size() < 5 else 260.0
+	for i in all.size():
+		var spot := Rect2(640 - across * 145.0 + (i % across) * 290 + 10, 160 + (i / across) * (tall + 16), 270, tall)
+		var tile := Ui.button("", 30, spot, start_as.bind(all[i]["file"]), Look.color("tile_%d" % (i % 4)))
+		tile.name = "Player%d" % (i + 1)
+		tile.add_child(Ui.picture(load("res://themes/%s.png" % all[i]["picture"]), Rect2(20, 16, 230, tall - 92)))
+		var called := Ui.label(all[i]["name"], 40 if all[i]["name"].length() < 11 else 26, Rect2(8, tall - 74, 254, 64))
+		called.clip_text = true
+		tile.add_child(called)
+		page.add_child(tile)
+	add_grown_ups_button(page)
+	show_screen(page)
+	Voice.say(["say_who"])
+
+func start_as(file: String) -> void:
+	Save.switch_to(file)
+	Look.use(Save.data["theme"])
+	home()
+
+## A picture of whoever is playing, to touch when it is somebody else's turn.
+func add_player_button(page: Control) -> void:
+	if Save.player_files().size() < 2:
+		return
+	var me := Save.player()
+	var button := Ui.button("", 24, Rect2(1130, 568, 130, 136), who, Look.color("tile_0"))
+	button.name = "Player"
+	button.add_child(Ui.picture(load("res://themes/%s.png" % me["picture"]), Rect2(15, 8, 100, 88)))
+	var called := Ui.label(me["name"], 22 if me["name"].length() < 11 else 15, Rect2(4, 98, 122, 32))
+	called.clip_text = true
+	button.add_child(called)
+	page.add_child(button)
 
 func home() -> void:
 	if Save.time_is_up():
@@ -92,6 +136,7 @@ func home() -> void:
 	if Look.decorations():
 		page.add_child(Ui.button("Decorate", 30, Rect2(815, 20, 170, 96), decorate, Look.color("accent")))
 	page.add_child(Ui.button("My words", 30, Rect2(1000, 20, 180, 96), my_book, Look.color("tile_3")))
+	add_player_button(page)
 	add_grown_ups_button(page)
 	show_screen(page, "home")
 
@@ -171,7 +216,7 @@ func _process(delta: float) -> void:
 	Voice.tune = {"Home": "home", "World": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
 	if screen and screen.name in ["Quest", "Decorate", "Book", "Path"] and since_input < IDLE_AFTER:
 		Save.play_time(delta)
-	var playing: bool = screen != null and screen.name not in ["GrownUps", "Progress", "Rest"]
+	var playing: bool = screen != null and screen.name not in ["GrownUps", "Progress", "Rest", "Who"]
 	if playing:
 		Save.session_time(delta)
 		if Save.in_session() and Save.time_is_up() and screen.name in ["Home", "World"]:
@@ -190,6 +235,9 @@ func grown_ups() -> void:
 	var page := preload("res://scripts/grownups.gd").new()
 	page.closed.connect(home)
 	page.progress.connect(show_progress)
+	page.switched.connect(func():
+		Look.use(Save.data["theme"])
+		grown_ups())
 	show_screen(page)
 
 func show_progress() -> void:
@@ -247,12 +295,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			if screen.name in ["Quest", "Visit"]:
 				open_world(world_index)
+			elif screen.name == "Who":
+				pass # somebody has to be chosen
 			else:
 				home()
 		elif screen.name == "Home" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Content.WORLDS.size():
 			open_world(event.unicode - KEY_1)
 		elif screen.name == "Home" and event.unicode == KEY_1 + Content.WORLDS.size():
 			path()
+		elif screen.name == "Who" and event.unicode >= KEY_1 and event.unicode < KEY_1 + Save.player_files().size():
+			start_as(Save.player_files()[event.unicode - KEY_1])
 		elif screen.name == "World" and event.unicode >= KEY_0 and event.unicode <= KEY_9:
 			var order: Array = Content.WORLDS[world_index]["order"]
 			var place := posmod(event.unicode - KEY_1, 10) # 0 is the tenth

@@ -36,6 +36,12 @@ func wait_until(ready_check: Callable) -> bool:
 	return false
 
 func forget_saves() -> void:
+	for place in [Save.folder + "/removed", Save.folder]:
+		if DirAccess.dir_exists_absolute(place):
+			for file in DirAccess.get_files_at(place):
+				DirAccess.remove_absolute(place + "/" + file)
+			DirAccess.remove_absolute(place)
+	DirAccess.remove_absolute(Save.last_file)
 	for ending in ["", ".bak", ".new"]:
 		DirAccess.remove_absolute(Save.path + ending)
 
@@ -73,7 +79,10 @@ func _ready() -> void:
 			shots = arg.trim_prefix("--shots=")
 		if arg.begins_with("--part="):
 			part = arg.trim_prefix("--part=")
-	Save.path = "user://test_progress.json"
+	Save.first = "user://test_progress.json"
+	Save.folder = "user://test_players"
+	Save.last_file = "user://test_last_player.txt"
+	Save.path = Save.first
 	Voice.folder = "user://test_recordings"
 	Voice.made_folder = "user://test_generated"
 	forget_saves()
@@ -902,6 +911,7 @@ func games() -> void:
 	await reasons()
 	patterns()
 	await path_game()
+	await children()
 
 func reasons() -> void:
 	Save.data["unlock_all"] = true
@@ -973,6 +983,89 @@ func pattern_quest() -> void:
 	check(wrong.is_empty(), "pattern: the answer always carries the pattern on %s" % [wrong])
 	check(await wait_until(func(): return int(Save.data["rounds"][Content.PATTERN]) == 1), "pattern: the quest can be finished")
 	await shot("pattern_done")
+
+## Brothers and sisters never share or lose progress.
+func children() -> void:
+	main.home()
+	check(not main.screen.has_node("Player") and Save.player_files() == [Save.first], "children: with one child nothing asks who is playing")
+	Save.data["gems"] = 41
+	Save.data["order"] = "masdt"
+	Save.data["limit_minutes"] = 20
+	main.grown_ups()
+	main.screen.open_tab("Children")
+	main.screen.rename("Robin")
+	main.screen.add_child_player()
+	await get_tree().process_frame
+	check(main.screen.name.begins_with("GrownUps") and Save.players().size() == 2 and Save.path != Save.first, "children: a new child is ready to be named")
+	check(int(Save.data["gems"]) == 0 and Save.data["letters"] == {} and int(Save.data["limit_minutes"]) == 30 and Save.data["order"] == "masdt", "children: and starts from the beginning, with the same letter order")
+	main.screen.rename("Ash")
+	main.screen.next_theme()
+	var theme: String = Look.id
+	Save.earn(3)
+	check(Save.players().map(func(one): return one["name"]) == ["Robin", "Ash"] and Save.players()[0]["picture"] != Save.players()[1]["picture"], "children: each has a name and a different picture")
+	await shot("children")
+	main.who()
+	await shot("who")
+	main._unhandled_key_input(escape())
+	check(main.screen.name == "Who", "children: Escape does not skip choosing")
+	await press("1")
+	check(main.screen.name == "Home" and Save.data["name"] == "Robin" and int(Save.data["gems"]) == 41 and int(Save.data["limit_minutes"]) == 20 and Look.id == "princess", "children: the first child's things are just as they were")
+	check(main.screen.has_node("Player"), "children: and there is a picture to touch to change over")
+	await shot("home_two")
+	main.start_as(Save.player_files()[1])
+	check(int(Save.data["gems"]) == 3 and Look.id == theme, "children: so are the second's, with their own theme")
+	# One child's time running out never stops the other.
+	Save.data["limit_minutes"] = 10
+	Save.today()["seconds"] = 700.0
+	main.home()
+	check(main.screen.name == "Rest" and main.screen.has_node("Player"), "children: one can run out of time")
+	main.start_as(Save.first)
+	check(main.screen.name == "Home", "children: while the other still has some")
+	# The game opens on whoever played last.
+	main.start_as(Save.player_files()[1])
+	Save.path = Save.first
+	Save._ready()
+	check(Save.data["name"] == "Ash", "children: whoever played last is remembered")
+	# A new copy of the game's screen asks who it is.
+	var again: Control = load("res://main.tscn").instantiate()
+	get_tree().root.add_child(again)
+	check(again.screen.name == "Who", "children: with two children the game opens by asking")
+	again.queue_free()
+	# A damaged file falls back to its spare, and keeps its place in the list.
+	Save.store()
+	var second: String = Save.path
+	main.start_as(Save.first)
+	DirAccess.remove_absolute(second)
+	check(Save.players().size() == 2 and Save.players()[1]["name"] == "Ash", "children: a lost file is found again from its spare")
+	main.start_as(second)
+	main.grown_ups()
+	main.screen.open_tab("Children")
+	main.screen.removing = second
+	main.screen.children_page()
+	await shot("children_remove")
+	check(Save.players().size() == 2, "children: removing asks first")
+	main.screen.remove_child_player(second)
+	check(Save.player_files() == [Save.first] and Save.data["name"] == "Robin" and int(Save.data["gems"]) == 41, "children: then only that child goes")
+	check(DirAccess.get_files_at(Save.folder + "/removed").size() > 0, "children: and their file is kept, just in case")
+	Save.remove_player(Save.first)
+	check(Save.player_files() == [Save.first], "children: the last one can't be removed")
+	Save.add_player()
+	Save.switch_to(Save.player_files()[1])
+	check(int(Save.data["gems"]) == 0, "children: a new child never picks up an old one's progress")
+	for i in 9:
+		Save.add_player()
+	check(Save.players().size() == Save.MOST_PLAYERS, "children: there is room for six")
+	main.who()
+	await shot("who_six")
+	main.grown_ups()
+	main.screen.open_tab("Children")
+	await shot("children_six")
+	Save.switch_to(Save.first)
+	main.screen.tab_open = "Time"
+	forget_saves()
+	Save.reload()
+	Look.use("princess")
+	main.home()
 
 func path_game() -> void:
 	Save.data["limit_minutes"] = 0

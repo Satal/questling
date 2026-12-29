@@ -1,14 +1,125 @@
 extends Node
 ## Progress and settings, kept in one small file on this computer. Nothing is ever sent anywhere.
 
-var path := "user://progress.json"
+## Each child has a file of their own, holding their name, progress and settings. The first child's is the one the game
+## has always used. Only recordings are shared.
+var first := "user://progress.json"
+var folder := "user://players"
+var last_file := "user://last_player.txt" # who played last, so the game opens on them
+var path := first
 var data := {}
 
+const MOST_PLAYERS := 6
+
 func _ready() -> void:
+	var files := player_files()
+	var last := FileAccess.get_file_as_string(last_file) if FileAccess.file_exists(last_file) else ""
+	path = last if last in files else files[0]
 	reload()
 
+## Everybody's files. A new game has one child already, without a name. A file whose newest copy was lost still counts.
+func player_files() -> Array[String]:
+	var out: Array[String] = []
+	var found := {}
+	if DirAccess.dir_exists_absolute(folder):
+		for file in DirAccess.get_files_at(folder):
+			if file.begins_with("player_") and file.trim_suffix(".bak").ends_with(".json"):
+				found[file.trim_suffix(".bak")] = true
+	if found.is_empty() or FileAccess.file_exists(first) or FileAccess.file_exists(first + ".bak"):
+		out.append(first)
+	var names := found.keys()
+	names.sort_custom(func(one, two): return number_of(one) < number_of(two))
+	for file in names:
+		out.append(folder + "/" + file)
+	return out
+
+static func number_of(file: String) -> int:
+	return file.get_file().trim_prefix("player_").to_int()
+
+## Who can play: each one's file, name and picture.
+func players() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var files := player_files()
+	for i in files.size():
+		var stored = data if files[i] == path else read(files[i])
+		if stored == null:
+			stored = read(files[i] + ".bak")
+		if stored == null:
+			stored = {}
+		var face: String = stored.get("picture", "")
+		if not ResourceLoader.exists("res://themes/%s.png" % face):
+			face = "%s/hero_idle" % stored.get("theme", "princess")
+		out.append({"file": files[i], "name": stored.get("name", "") if stored.get("name", "") else "Player %d" % (i + 1), "picture": face})
+	return out
+
+func player() -> Dictionary:
+	var here := players().filter(func(one): return one["file"] == path)
+	return here[0] if here else {"file": path, "name": "Player 1", "picture": "princess/hero_idle"}
+
+## Changes who is playing. Everything so far is saved first.
+func switch_to(file: String) -> void:
+	if file == path:
+		return
+	store()
+	open_file(file)
+
+func open_file(file: String) -> void:
+	path = file
+	reload()
+	var note := FileAccess.open(last_file, FileAccess.WRITE)
+	if note:
+		note.store_string(path)
+		note.close()
+
+## Starts somebody new, with a picture nobody else has. Whoever is playing now carries on.
+func add_player() -> void:
+	var files := player_files()
+	if files.size() >= MOST_PLAYERS:
+		return
+	store()
+	DirAccess.make_dir_recursive_absolute(folder)
+	var number := 2
+	for file in files:
+		number = maxi(number, number_of(file) + 1)
+	var taken := players().map(func(one): return one["picture"])
+	var fresh := defaults()
+	fresh["order"] = data["order"] # the same family is likely to use the same school
+	for face in faces():
+		if face not in taken:
+			fresh["picture"] = face
+			break
+	var file := FileAccess.open("%s/player_%d.json" % [folder, number], FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(fresh, "\t"))
+		file.close()
+
+## Takes somebody off the list. Their file is kept in a "removed" folder, in case it was a mistake. The last one stays.
+func remove_player(file: String) -> void:
+	var files := player_files()
+	if files.size() < 2 or file not in files:
+		return
+	if file == path:
+		store()
+		open_file(files.filter(func(other): return other != file)[0])
+	var away := folder + "/removed"
+	DirAccess.make_dir_recursive_absolute(away)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	for ending in ["", ".bak"]:
+		if FileAccess.file_exists(file + ending):
+			DirAccess.rename_absolute(file + ending, "%s/%s-%s%s" % [away, stamp, file.get_file(), ending])
+
+## Every picture a child can be shown by: the heroes, then the friends.
+func faces() -> Array[String]:
+	var out: Array[String] = []
+	for ending in ["hero_idle", "friend_"]:
+		for theme in DirAccess.get_directories_at("res://themes"):
+			var info = JSON.parse_string(FileAccess.get_file_as_string("res://themes/%s/theme.json" % theme))
+			for friend in info.get("friends", []) if ending == "friend_" else [""]:
+				out.append("%s/%s%s" % [theme, ending, friend])
+	return out
+
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "pattern": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "first_times": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"name": "", "picture": "", "letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "pattern": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "first_times": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()

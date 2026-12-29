@@ -102,12 +102,15 @@ godot -- --fullscreen
 
 ## Set it up for your child
 
-Hold the **Grown-ups** button on the home screen for two seconds. It has four parts: **Time**, **Voice**, **Settings** and **Progress**. There you can:
+Hold the **Grown-ups** button on the home screen for two seconds. It has five parts: **Time**, **Voice**, **Settings**, **Children** and **Progress**. There you can:
 
 - **Record your voice.** Start with the 26 letter sounds. This is worth doing first, because the built-in computer voice is poor at them.
   Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.
   Space starts and stops, the right arrow moves on, and Enter plays it back. Click a letter, or press its key, to record it again. Press the key twice for its name, which is used in words that can't be sounded out.
 - **Unlock every quest**, if your child is past the early ones.
+- **Add a child.** Up to six can play on one computer. Each has a name, a picture and their own progress, crystals, friends, time limit, letter order and theme. Your recordings are shared.
+  With more than one child, the game opens by asking who is playing, and a picture on the home screen changes over. Names stay on your computer.
+  If you remove a child, their progress is moved to a "removed" folder rather than deleted. To try things out yourself, add a player of your own.
 - **See progress.** How many were right first time (your child is never shown a score), which letters are known, which get mixed up, which words have been read and spelt, how each sum is going, and how long it takes to
   find a key from day to day. Your child never sees how long they took.
 - **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
@@ -131,7 +134,8 @@ Hold the **Grown-ups** button on the home screen for two seconds. It has four pa
 
 | Key | Does |
 |---|---|
-| 1 or 2 | Choose Letters or Numbers on the home screen |
+| 1 to 6 | Choose who is playing, if there is more than one child |
+| 1 to 4 | Choose Letters, Numbers, Sums or Play together on the home screen |
 | 1 to 9, and 0 for the tenth | Start a quest from its page |
 | Left and right | Turn the pages of *My words* |
 | 0 to 9 | Type the answer in a number quest |

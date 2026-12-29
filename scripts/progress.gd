@@ -23,7 +23,8 @@ func show_page() -> void:
 		remove_child(child)
 		child.queue_free()
 	add_child(Ui.panel(Rect2(40, 16, 1200, 690)))
-	add_child(Ui.label("Progress: " + about, 40, Rect2(40, 20, 1200, 60)))
+	var named: String = Save.data["name"]
+	add_child(Ui.label(("%s: " % named if named else "Progress: ") + about, 40, Rect2(370, 20, 530, 60)))
 	add_child(Ui.button("Back", 26, Rect2(1070, 28, 150, 54), func(): closed.emit(), Look.color("accent")))
 	add_child(Ui.button("Letters" if about == "numbers" else "Numbers", 26, Rect2(905, 28, 150, 54), show_other, Look.color("tile_0")))
 	if about == "numbers":
