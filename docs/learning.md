@@ -26,7 +26,7 @@ Sources were last read in December 2026. Corrections are welcome: please open an
 | Rewards can crowd out learning when they become the point of an app. [5] Their effect on motivation wears off. [1] | There are no streaks, leaderboards, adverts or prizes to buy with money. Crystals are spent by typing another word. This is a compromise, and we will change it if children start chasing crystals. |
 | Feedback about the answer itself helps. [5] | A wrong key or a long wait repeats the sound and lights a patch of the on-screen keyboard. The patch shrinks each time until only the right key is left. There is no buzzer and no way to lose. |
 | Learning is stronger when words come back after a gap. Studies with preschoolers show this for new words, though we found none on letter sounds. [6] | Letters and words that were hard come back more often, and known ones still turn up now and then. |
-| For ages 2 to 5, UK advice is no more than one hour of screens a day in total, together with an adult where possible, and none at mealtimes or in the hour before bed. [7] | A daily time limit is built in, set to 30 minutes to begin with. It never cuts a quest short. |
+| For ages 2 to 5, UK advice is no more than one hour of screens a day in total, together with an adult where possible, and none at mealtimes or in the hour before bed. [7] | A daily time limit is built in, set to 30 minutes to begin with. It never cuts a quest short. A red circle that slowly empties shows how much is left, so stopping is not a surprise. |
 
 ## A fair warning about apps
 

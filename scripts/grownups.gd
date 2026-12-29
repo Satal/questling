@@ -21,6 +21,8 @@ var record_button: Button
 var unlock_button: Button
 var theme_button: Button
 var limit_button: Button
+var session_button: Button
+var session_label: Label
 var order_button: Button
 var played: Label
 var chips := {} # one small button for each letter sound and name
@@ -57,24 +59,31 @@ func _ready() -> void:
 	add_child(with_key("→", Ui.button("Next", 36, Rect2(558, 372, 240, 104), move.bind(1), Look.color("tile_0"))))
 	add_child(with_key("Enter", Ui.button("Play", 32, Rect2(812, 372, 177, 104), play, Look.color("tile_2"))))
 	add_child(Ui.button("Remove", 28, Rect2(1003, 372, 177, 104), remove, Look.color("tile_3")))
-	unlock_button = Ui.button("", 24, Rect2(100, 490, 260, 70), toggle_unlock, Look.color("tile_0"))
-	theme_button = Ui.button("", 21, Rect2(373, 490, 260, 70), next_theme, Look.color("tile_0"))
-	add_child(unlock_button)
-	add_child(theme_button)
-	add_child(Ui.button("Quit Questling", 24, Rect2(920, 490, 260, 70), func(): get_tree().quit(), Look.color("tile_0")))
-	order_button = Ui.button("", 22, Rect2(646, 490, 261, 70), next_order, Look.color("tile_0"))
-	add_child(order_button)
-	limit_button = Ui.button("", 21, Rect2(100, 572, 260, 70), next_limit, Look.color("tile_1"))
-	add_child(limit_button)
-	add_child(Ui.button("10 more minutes today", 21, Rect2(373, 572, 260, 70), more_time, Look.color("tile_1")))
-	music_button = Ui.button("", 21, Rect2(646, 572, 125, 70), toggle.bind("music"), Look.color("tile_1"))
-	add_child(music_button)
-	effects_button = Ui.button("", 21, Rect2(782, 572, 125, 70), toggle.bind("effects"), Look.color("tile_1"))
-	add_child(effects_button)
-	played = Ui.label("", 21, Rect2(920, 572, 260, 70))
+	unlock_button = setting(100, 484, 260, toggle_unlock, "tile_0")
+	theme_button = setting(373, 484, 260, next_theme, "tile_0")
+	order_button = setting(646, 484, 261, next_order, "tile_0")
+	setting(920, 484, 260, func(): get_tree().quit(), "tile_0").text = "Quit Questling"
+	limit_button = setting(100, 540, 260, next_limit, "tile_1")
+	setting(373, 540, 260, more_time, "tile_1").text = "10 more minutes"
+	music_button = setting(646, 540, 125, toggle.bind("music"), "tile_1")
+	effects_button = setting(782, 540, 125, toggle.bind("effects"), "tile_1")
+	played = Ui.label("", 19, Rect2(920, 540, 260, 50))
 	add_child(played)
+	# A set time for right now: 5 minutes less, start or end, 5 minutes more.
+	setting(100, 596, 80, change_session.bind(-5), "accent").text = "- 5"
+	session_button = setting(192, 596, 349, toggle_session, "accent")
+	setting(553, 596, 80, change_session.bind(5), "accent").text = "+ 5"
+	session_label = Ui.label("", 19, Rect2(646, 596, 534, 50))
+	add_child(session_label)
 	add_child(Ui.label("Recordings and progress stay on this computer.   Questling by Satal: github.com/Satal/questling   (AGPL v3)", 18, Rect2(60, 650, 1160, 40)))
 	refresh()
+
+func setting(left: float, top: float, width: float, action: Callable, colour: String) -> Button:
+	var button := Ui.button("", 21, Rect2(left, top, width, 50), action, Look.color(colour))
+	for state in ["normal", "hover", "pressed"]:
+		button.get_theme_stylebox(state).set_content_margin_all(4)
+	add_child(button)
+	return button
 
 ## A small button for each letter: green once it is in your voice.
 func add_row(title: String, start: String, top: float) -> void:
@@ -104,6 +113,13 @@ func refresh() -> void:
 	limit_button.text = "Daily time: %d minutes" % limit if limit else "Daily time: no limit"
 	var extra := int(Save.today()["extra"])
 	played.text = "Played today: %d min" % roundi(Save.today()["seconds"] / 60.0) + ("\nTime today: %d min" % (limit + extra) if limit and extra else "")
+	var minutes := int(Save.data["session_minutes"])
+	if Save.in_session() and not Save.time_is_up():
+		session_button.text = "End this session"
+		session_label.text = "%s left. It carries on when you press Done." % preload("res://scripts/timer.gd").words(ceili(Save.time_left()))
+	else:
+		session_button.text = "Give %d minutes now" % minutes
+		session_label.text = "Starts when you press Done, whatever today's time says."
 	music_button.text = "Music: on" if Save.data["music"] else "Music: off"
 	effects_button.text = "Effects: on" if Save.data["effects"] else "Effects: off"
 	order_button.text = "Order: " + Content.ORDERS[Save.data["order"]]["title"]
@@ -213,6 +229,22 @@ func next_order() -> void:
 func next_limit() -> void:
 	Save.data["limit_minutes"] = LIMITS[(LIMITS.find(int(Save.data["limit_minutes"])) + 1) % LIMITS.size()]
 	Save.store()
+	refresh()
+
+func toggle_session() -> void:
+	if Save.in_session() and not Save.time_is_up():
+		Save.end_session()
+	else:
+		Save.start_session(int(Save.data["session_minutes"]))
+	refresh()
+
+## Changes the time that is left if a session is running, or else how long the next one will be.
+func change_session(minutes: int) -> void:
+	if Save.in_session() and not Save.time_is_up():
+		Save.change_session(minutes)
+	else:
+		Save.data["session_minutes"] = clampi(int(Save.data["session_minutes"]) + minutes, 5, 120)
+		Save.store()
 	refresh()
 
 func more_time() -> void:

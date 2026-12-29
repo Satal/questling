@@ -320,7 +320,7 @@ func ask_story() -> void:
 	card.scale = Vector2.ONE * 0.84
 	card.position.y = 74
 	task.add_child(card)
-	listen = add_listen_button(Rect2(1140, 10, 92, 92))
+	listen = add_listen_button(Rect2(1080, 10, 92, 92))
 
 func line_key() -> String:
 	return "line_%s_%d" % [story, step]

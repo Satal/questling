@@ -5,6 +5,7 @@ const STAGE_SIZE := Vector2(1280, 720)
 var backdrop := TextureRect.new()
 var sky := preload("res://scripts/sky.gd").new()
 var stage := Control.new()
+var timer := preload("res://scripts/timer.gd").new()
 var screen: Control
 var hold_time := 0.0
 var holding := false
@@ -21,6 +22,7 @@ func _ready() -> void:
 	backdrop.add_child(sky)
 	stage.size = STAGE_SIZE
 	add_child(stage)
+	add_child(timer)
 	resized.connect(_centre)
 	_centre()
 	if "--fullscreen" in OS.get_cmdline_user_args():
@@ -29,6 +31,7 @@ func _ready() -> void:
 
 func _centre() -> void:
 	stage.position = (size - STAGE_SIZE) / 2
+	timer.position = Vector2(size.x - timer.SIZE.x - 8, 8)
 
 ## Saving the battery: a still screen is not redrawn at all (low processor mode, in the project settings), and the
 ## slow clouds and breathing on the home screen only need half the pictures a second when nobody is touching anything.
@@ -50,17 +53,17 @@ func show_screen(next: Control, scene := "background") -> void:
 	sky.show_for(scene)
 	stage.add_child(screen)
 
-## Once today's time is up. A quest in progress is always allowed to finish first.
+## Once the time is up. A quest in progress is always allowed to finish first.
 func rest() -> void:
 	var page := Control.new()
 	page.name = "Rest"
 	page.add_child(preload("res://scripts/castle.gd").new())
 	page.add_child(Ui.panel(Rect2(40, 150, 560, 250)))
 	page.add_child(Ui.label("🌙", 80, Rect2(40, 160, 560, 110)))
-	page.add_child(Ui.label("See you tomorrow!", 52, Rect2(40, 275, 560, 90)))
+	page.add_child(Ui.label("All done for now!" if Save.in_session() else "See you tomorrow!", 52, Rect2(40, 275, 560, 90)))
 	add_grown_ups_button(page)
 	show_screen(page, "home")
-	Voice.say(["say_rest"])
+	Voice.say(["say_later" if Save.in_session() else "say_rest"])
 
 func home() -> void:
 	if Save.time_is_up():
@@ -157,6 +160,14 @@ func _process(delta: float) -> void:
 	Voice.tune = {"Home": "home", "World": "home", "Decorate": "decorate"}.get(str(screen.name), "") if since_input < MUSIC_STOPS_AFTER else ""
 	if screen and screen.name in ["Quest", "Decorate", "Book"] and since_input < IDLE_AFTER:
 		Save.play_time(delta)
+	var playing: bool = screen != null and screen.name not in ["GrownUps", "Progress", "Rest"]
+	if playing:
+		Save.session_time(delta)
+		if Save.in_session() and Save.time_is_up() and screen.name in ["Home", "World"]:
+			rest()
+	timer.visible = playing and Save.time_given() > 0.0
+	if timer.visible:
+		timer.show_time(Save.time_left(), Save.time_given())
 	if holding:
 		hold_time += delta
 		if hold_time > HOLD:

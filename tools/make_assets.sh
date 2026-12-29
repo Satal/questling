@@ -148,6 +148,7 @@ say say_story "Read the story. What is the last word?" 140
 while IFS='|' read -r key text; do say "$key" "$text" 125; done < <(jq -r 'to_entries[] | .key as $k | .value | to_entries[] | "line_\($k)_\(.key)|\(.value)."' stories/stories.json)
 say say_write "Now write it with a pencil" 140
 say say_rest "That's all for today. See you tomorrow!" 140
+say say_later "That's all for now. See you soon!" 140
 say say_friend "You found a new friend!" 140
 say say_shapes "These are all the same letter" 140
 say say_capital "Find the big letter" 140

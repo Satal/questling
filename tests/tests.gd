@@ -293,6 +293,50 @@ func time_limit() -> void:
 	Save.today()["seconds"] = 99999.0
 	Save.data["limit_minutes"] = 0
 	check(not Save.time_is_up(), "no limit means no limit")
+	await get_tree().process_frame
+	check(not main.timer.visible, "and no clock to show")
+	Save.data["limit_minutes"] = 10
+	main.grown_ups()
+	main.screen.change_session(5)
+	main.screen.change_session(-5)
+	check(main.screen.session_button.text == "Give 15 minutes now", "a grown-up can choose how long to give")
+	main.screen.toggle_session()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(Save.time_left() == 900.0 and not main.timer.visible, "a session waits until the grown-up is done")
+	main.home()
+	check(main.screen.name == "Home", "and lets her play even when today's time was used up")
+	await get_tree().create_timer(0.5).timeout
+	check(main.timer.visible and Save.time_left() < 900.0 and main.timer.full == 900.0, "then it counts down, on every screen")
+	Save.data["session"]["left"] = 450.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(absf(main.timer.part_left() - 0.5) < 0.01 and main.timer.digits.text in ["7:30", "7:29"], "half the time is half a circle")
+	Save.reload()
+	check(Save.in_session(), "closing the game does not start the time again")
+	Save.data["session"]["left"] = 60.0
+	Save.more_time(10)
+	check(Save.time_left() == 660.0, "ten more minutes go on the session")
+	main.play(0)
+	Save.data["session"]["left"] = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(main.screen.name == "Quest" and main.timer.digits.text == "0:00", "a session never cuts a quest short")
+	main.home()
+	check(main.screen.name == "Rest", "and then it is time to stop")
+	Save.start_session(5)
+	main.home()
+	Save.data["session"]["left"] = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(main.screen.name == "Rest", "at the castle it stops by itself")
+	Save.end_session()
+	check(Save.time_is_up(), "ending a session goes back to the daily time")
+	Save.start_session(5)
+	Save.data["session"]["day"] = "2000-01-01"
+	check(not Save.in_session(), "a session is only for today")
+	Save.end_session()
+	Save.data["limit_minutes"] = 0
 
 func pairs() -> void:
 	for letter in Content.LETTERS:

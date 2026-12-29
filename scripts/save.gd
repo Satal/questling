@@ -8,7 +8,7 @@ func _ready() -> void:
 	reload()
 
 func defaults() -> Dictionary:
-	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
+	return {"letters": {}, "keys": {}, "words_see": {}, "words_hear": {}, "capitals": {}, "first": {}, "missing": {}, "read": {}, "talk": {}, "gaps": {}, "visiting": {}, "count": {}, "compare": {}, "change": {}, "next": {}, "tens": {}, "hundreds": {}, "bonds": {}, "add": {}, "take": {}, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "mixups": {}, "finding": {}, "stories": {}, "order": "satpin", "stars": 0, "gems": 0, "friends": {}, "castle": {}, "limit_minutes": 30, "played": {"day": "", "seconds": 0.0, "extra": 0}, "session": {"day": "", "length": 0.0, "left": 0.0}, "session_minutes": 15, "unlock_all": false, "music": false, "effects": true, "theme": "princess"}
 
 func reload() -> void:
 	data = defaults()
@@ -150,12 +150,47 @@ func today() -> Dictionary:
 func play_time(seconds: float) -> void:
 	today()["seconds"] += seconds
 
-## A limit of 0 means no limit.
-func time_is_up() -> bool:
+## A length of time a grown-up has given for right now. It stands in for the daily time until it is ended or the day is
+## over, and unlike the daily time it runs all the while, as a kitchen timer would.
+func in_session() -> bool:
+	return data["session"]["length"] > 0.0 and data["session"]["day"] == Time.get_date_string_from_system()
+
+func start_session(minutes: int) -> void:
+	data["session"] = {"day": Time.get_date_string_from_system(), "length": minutes * 60.0, "left": minutes * 60.0}
+	store()
+
+func end_session() -> void:
+	data["session"] = defaults()["session"]
+	store()
+
+## Gives more or less time to the session that is running. It never goes below a minute: ending it is a separate button.
+func change_session(minutes: int) -> void:
+	var session: Dictionary = data["session"]
+	session["left"] = maxf(60.0, session["left"] + minutes * 60.0)
+	session["length"] = maxf(session["length"], session["left"])
+	store()
+
+func session_time(seconds: float) -> void:
+	if in_session():
+		data["session"]["left"] = maxf(0.0, data["session"]["left"] - seconds)
+
+## All the seconds there are to play, or 0 for no limit.
+func time_given() -> float:
+	if in_session():
+		return data["session"]["length"]
 	var limit := int(data["limit_minutes"])
-	return limit > 0 and today()["seconds"] >= (limit + int(today()["extra"])) * 60.0
+	return (limit + int(today()["extra"])) * 60.0 if limit > 0 else 0.0
+
+func time_left() -> float:
+	return data["session"]["left"] if in_session() else maxf(0.0, time_given() - today()["seconds"])
+
+func time_is_up() -> bool:
+	return time_given() > 0.0 and time_left() <= 0.0
 
 func more_time(minutes: int) -> void:
+	if in_session():
+		change_session(minutes)
+		return
 	# Counted from now, so ten more minutes always means ten.
 	var used := ceili(today()["seconds"] / 60.0)
 	today()["extra"] = maxi(int(today()["extra"]), used - int(data["limit_minutes"])) + minutes

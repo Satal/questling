@@ -127,6 +127,7 @@ const PHRASES := {
 	"say_story": "Read the story. What is the last word?",
 	"say_write": "Now write it with a pencil",
 	"say_rest": "That's all for today. See you tomorrow!",
+	"say_later": "That's all for now. See you soon!",
 	"say_friend": "You found a new friend!",
 	"say_choose": "Choose something for the castle",
 	"say_shapes": "These are all the same letter",

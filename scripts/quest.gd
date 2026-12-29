@@ -1,6 +1,6 @@
 extends Control
 ## What every quest shares: a short walk to the goal, where each right answer moves the hero a step closer, and a
-## happy ending. There is no timer and no way to lose. `letters_world.gd` and `numbers_world.gd` ask the questions.
+## happy ending. No question is timed and there is no way to lose. `letters_world.gd` and `numbers_world.gd` ask the questions.
 
 signal closed
 signal again(stage_index: int)

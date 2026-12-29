@@ -5,7 +5,7 @@ around a keyboard.** Walk Princess Wren along the path, collect crystals, meet a
 
 ![The home screen: Princess Wren outside her castle with her animal friends](docs/screenshot-home.png)
 
-- **Calm by design.** A daily time limit you choose. No countdowns, no losing, no adverts, no in-app purchases.
+- **Calm by design.** You choose how long to play, and a quiet red circle shows the time left. No question is timed. No losing, no adverts, no in-app purchases.
 - **Easy on the battery.** The screen is only redrawn when something moves.
 - **Private.** No account and no internet connection needed to play. Everything stays on your computer.
 - **Your voice.** Record the letter sounds and words yourself, so your child hears you.
@@ -96,11 +96,13 @@ Hold the **Grown-ups** button on the home screen for two seconds. There you can:
   Space starts and stops, the right arrow moves on, and Enter plays it back. Click a letter, or press its key, to record it again. Press the key twice for its name, which is used in words that can't be sounded out.
 - **Unlock every quest**, if your child is past the early ones.
 - **See progress.** Which letters are known, which get mixed up, which words have been read and spelt, how each sum is going, and how long it takes to
-  find a key from day to day. Your child never sees a clock.
+  find a key from day to day. Your child never sees how long they took.
 - **Print a practice sheet** for writing by hand. It picks the letters your child finds hardest.
 - **Match the school's letter order.** Choose *s a t p i n* (as in Little Wandle and Twinkl Phonics) or *m a s d t* (as in Read Write Inc.).
 - **Set a daily time limit.** It starts at 30 minutes and can be 10 to 60, or off. A quest is never cut short: once it ends, the
   castle says "See you tomorrow!" Only time spent playing counts, and you can add ten minutes for today.
+- **Give a set time now**, such as 15 minutes. It starts when you press Done, runs like a kitchen timer and stands in for the daily limit.
+  A red circle in the corner slowly empties, with the minutes and seconds underneath. It shows the daily time too, when there is a limit.
 - **Turn music and sound effects on or off.** Music starts off. It only plays on the home and decorating screens, never during a quest, so your child can hear every sound.
 - **Change the theme.** Play as Princess Wren or as an astronaut who meets a red panda. A dinosaur theme is there too, with simple stand-in pictures for now.
 
