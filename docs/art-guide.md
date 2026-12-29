@@ -64,6 +64,7 @@ His first friend is a red panda cub in a white spacesuit with leaf green panels.
 | `hero_idle.png` | Standing, smiling, facing right | transparent |
 | `hero_walk.png` | Mid-stride, facing right | transparent |
 | `hero_walk_1.png` onwards | Optional. One full walking loop, two steps, usually six pictures. All the same size, with her head in the same place | transparent |
+| `hero_sword_1.png` to `hero_sword_4.png` | Optional. Playing with a wooden sword: ready, back over the shoulder, mid-swing, held high. All the same size, with the feet in the same place, and her height the same as in `hero_cheer` | transparent |
 | `hero_blink.png` | Optional. Exactly `hero_idle` with her eyes closed | transparent |
 | `hero_cheer.png` | Both arms up, delighted | transparent |
 | `hero_think.png` | Finger on chin, wondering | transparent |

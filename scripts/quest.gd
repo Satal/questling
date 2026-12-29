@@ -188,7 +188,7 @@ func finish() -> void:
 		var wren := Ui.picture(Look.picture("hero_cheer"), Rect2(220, 130, 330, 400))
 		wren.name = "Hero"
 		add_child(wren)
-		Ui.playful(wren)
+		Ui.playful(wren, null, Look.frames("hero_sword"))
 		var gem := Ui.picture(Look.picture("reward"), Rect2(560, 60, 160, 160))
 		add_child(gem)
 		Ui.bounce(gem, 1.6)

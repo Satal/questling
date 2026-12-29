@@ -114,22 +114,44 @@ static func glow(node: Control, place: Vector2) -> void:
 	tween.tween_property(halo, "modulate:a", 0.45, 1.8)
 	tween.tween_property(halo, "modulate:a", 1.0, 1.8)
 
-## Touch somebody and they do something: a jump, then a twirl, then a wiggle.
-static func playful(node: TextureRect, leap: Texture2D = null) -> void:
+## Touch somebody and they do something: a swing of the sword if they have one, a jump, a twirl, then a wiggle.
+static func playful(node: TextureRect, leap: Texture2D = null, sword: Array[Texture2D] = []) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	node.gui_input.connect(touched.bind(node, leap))
+	node.gui_input.connect(touched.bind(node, leap, sword))
 
-static func touched(event: InputEvent, node: TextureRect, leap: Texture2D) -> void:
+static func touched(event: InputEvent, node: TextureRect, leap: Texture2D, sword: Array[Texture2D]) -> void:
 	if not (event is InputEventMouseButton and event.pressed) or node.has_meta("jumping"):
 		return
-	var turn: int = node.get_meta("turn", 0)
-	node.set_meta("turn", (turn + 1) % 3)
-	Voice.effect("tap")
+	var turn: int = node.get_meta("turn", 3 if sword.size() == 4 else 0)
+	node.set_meta("turn", (turn + 1) % (4 if sword.size() == 4 else 3))
+	Voice.effect("swish" if turn == 3 else "tap")
 	match turn:
 		0: jump(node, 1, leap)
 		1: twirl(node)
 		2: wiggle(node)
+		3: swing(node, sword)
+
+## Ready, back, swing, back, swing, and hold it high. The pictures share one scale with the standing one, feet in the same place.
+static func swing(node: TextureRect, sword: Array[Texture2D]) -> void:
+	node.set_meta("jumping", true)
+	var art := node.texture.get_size()
+	var fit := minf(node.size.x / art.x, node.size.y / art.y)
+	var size := sword[0].get_size() * fit
+	var pose := picture(sword[0], Rect2(Vector2(node.size.x / 2 - size.x / 2, (node.size.y + art.y * fit) / 2 - size.y), size))
+	pose.name = "Sword"
+	node.add_child(pose)
+	node.self_modulate.a = 0.0
+	node.z_index = 1 # the sword passes in front of the paper beside her
+	var tween := node.create_tween()
+	for step in [[0, 0.25], [1, 0.3], [2, 0.3], [1, 0.25], [2, 0.3], [3, 1.1]]:
+		tween.tween_callback(func(): pose.texture = sword[step[0]])
+		tween.tween_interval(step[1])
+	tween.tween_callback(func():
+		pose.queue_free()
+		node.self_modulate.a = 1.0
+		node.z_index = 0
+		node.remove_meta("jumping"))
 
 ## Twice round on the spot, like a coin, with a little hop.
 static func twirl(node: Control) -> void:

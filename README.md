@@ -58,7 +58,7 @@ Touching the pictures counts them aloud. Answers can be clicked or typed with th
 ### Rewards
 
 Each finished quest earns a crystal. In **Decorate**, crystals buy things for the castle, and your child types the word to
-place them. At the end of a quest, touch Princess Wren or her friend and they jump, twirl or wiggle. Finishing quests opens new ones, and each ends with something to write on paper.
+place them. At the end of a quest, touch Princess Wren and she swings her wooden play sword. She and her friend can jump, twirl and wiggle too. Finishing quests opens new ones, and each ends with something to write on paper.
 
 **My words** is a book that fills up with every word your child has read or spelt without help. Touching a word sounds it out, then says it.
 
@@ -94,7 +94,7 @@ godot -- --fullscreen
 
 ## Set it up for your child
 
-Hold the **Grown-ups** button on the home screen for two seconds. There you can:
+Hold the **Grown-ups** button on the home screen for two seconds. It has four parts: **Time**, **Voice**, **Settings** and **Progress**. There you can:
 
 - **Record your voice.** Start with the 26 letter sounds. This is worth doing first, because the built-in computer voice is poor at them.
   Say the short, clean sound: "sss", not "ess" or "suh". Silence and clicks are trimmed for you.

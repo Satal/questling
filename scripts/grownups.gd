@@ -1,5 +1,5 @@
 extends Control
-## For grown-ups: record your own voice, unlock stages, change theme, quit.
+## For grown-ups, in four parts: how long to play, recording your own voice, settings, and progress.
 
 signal closed
 signal progress
@@ -40,61 +40,108 @@ func _ready() -> void:
 			break
 	add_child(Ui.panel(Rect2(60, 20, 1160, 680)))
 	add_child(Ui.label("Grown-ups", 44, Rect2(60, 26, 1160, 64)))
-	add_child(Ui.button("Done", 28, Rect2(1040, 32, 150, 60), func(): closed.emit(), Look.color("accent")))
-	add_child(Ui.label("Record your voice. For letters, say the short sound (\"sss\", not \"ess\" or \"suh\"). Pick any one to record it again.", 21, Rect2(60, 100, 1160, 36)))
-	add_child(Ui.button("Progress", 28, Rect2(90, 32, 170, 60), func(): progress.emit(), Look.color("accent")))
-	heading = Ui.label("", 36, Rect2(160, 246, 960, 50))
-	count = Ui.label("", 22, Rect2(260, 298, 760, 30))
-	status = Ui.label("", 24, Rect2(260, 324, 760, 36))
-	add_child(heading)
-	add_child(count)
-	add_child(status)
-	add_row("Sounds", "sound_", 134)
-	add_row("Names", "name_", 174)
-	add_row("Numbers", "num_", 214)
-	# Record and Next sit together, because recording is mostly those two, over and over.
-	add_child(with_key("←", Ui.button("Back", 32, Rect2(100, 372, 150, 104), move.bind(-1), Look.color("tile_0"))))
-	record_button = with_key("Space", Ui.button("Record", 36, Rect2(264, 372, 280, 104), toggle_record, Look.color("tile_1")))
-	add_child(record_button)
-	add_child(with_key("→", Ui.button("Next", 36, Rect2(558, 372, 240, 104), move.bind(1), Look.color("tile_0"))))
-	add_child(with_key("Enter", Ui.button("Play", 32, Rect2(812, 372, 177, 104), play, Look.color("tile_2"))))
-	add_child(Ui.button("Remove", 28, Rect2(1003, 372, 177, 104), remove, Look.color("tile_3")))
-	unlock_button = setting(100, 484, 260, toggle_unlock, "tile_0")
-	theme_button = setting(373, 484, 260, next_theme, "tile_0")
-	order_button = setting(646, 484, 261, next_order, "tile_0")
-	setting(920, 484, 260, func(): get_tree().quit(), "tile_0").text = "Quit Questling"
-	limit_button = setting(100, 540, 260, next_limit, "tile_1")
-	setting(373, 540, 260, more_time, "tile_1").text = "10 more minutes"
-	music_button = setting(646, 540, 125, toggle.bind("music"), "tile_1")
-	effects_button = setting(782, 540, 125, toggle.bind("effects"), "tile_1")
-	played = Ui.label("", 19, Rect2(920, 540, 260, 50))
-	add_child(played)
-	# A set time for right now: 5 minutes less, start or end, 5 minutes more.
-	setting(100, 596, 80, change_session.bind(-5), "accent").text = "- 5"
-	session_button = setting(192, 596, 349, toggle_session, "accent")
-	setting(553, 596, 80, change_session.bind(5), "accent").text = "+ 5"
-	session_label = Ui.label("", 19, Rect2(646, 596, 534, 50))
-	add_child(session_label)
-	add_child(Ui.label("Recordings and progress stay on this computer.   Questling by Satal: github.com/Satal/questling   (AGPL v3)", 18, Rect2(60, 650, 1160, 40)))
+	add_child(Ui.button("Quit Questling", 24, Rect2(90, 32, 220, 60), func(): get_tree().quit(), Look.color("tile_0")))
+	add_child(Ui.button("Done", 24, Rect2(1040, 32, 150, 60), func(): closed.emit(), Look.color("accent")))
+	for i in TABS.size():
+		var tab := Ui.button(TABS[i], 28, Rect2(90 + i * 277, 106, 267, 58), open_tab.bind(TABS[i]))
+		tab.name = TABS[i]
+		add_child(tab)
+		if TABS[i] != "Progress": # which has a screen of its own
+			pages[TABS[i]] = Control.new()
+			add_child(pages[TABS[i]])
+	time_page()
+	voice_page()
+	settings_page()
+	add_child(Ui.label("Recordings and progress stay on this computer.   Questling by Satal: github.com/Satal/questling   (AGPL v3)", 18, Rect2(60, 654, 1160, 40)))
+	open_tab(tab_open)
+
+const TABS: Array[String] = ["Time", "Voice", "Settings", "Progress"]
+static var tab_open := "Time" # stays on the last one used until the game is closed
+var pages := {}
+var page: Control # where the next things are added
+
+func open_tab(title: String) -> void:
+	if warming_up or (recorder and recorder.is_recording_active()):
+		return
+	if title == "Progress":
+		progress.emit()
+		return
+	tab_open = title
+	for each in pages:
+		pages[each].visible = each == title
+	for each in TABS:
+		var fill := Look.color("accent") if each == title else Color("E8E2D6")
+		get_node(each).add_theme_stylebox_override("normal", Ui.box(fill))
+		get_node(each).add_theme_stylebox_override("hover", Ui.box(fill.lightened(0.35), 28, Ui.INK, 4))
 	refresh()
 
+func time_page() -> void:
+	page = pages["Time"]
+	title_line("Play now", "A set time for right now, whatever today's time says. It starts when you press Done.", 184)
+	# 5 minutes less, start or end, 5 minutes more.
+	setting(120, 276, 130, change_session.bind(-5), "tile_2").text = "- 5"
+	session_button = setting(270, 276, 440, toggle_session, "accent")
+	setting(730, 276, 130, change_session.bind(5), "tile_2").text = "+ 5"
+	session_label = Ui.label("", 28, Rect2(880, 276, 300, 76))
+	page.add_child(session_label)
+	title_line("Every day", "Only time spent playing counts. A game is never cut short.", 410)
+	limit_button = setting(120, 502, 380, next_limit, "tile_1")
+	setting(520, 502, 340, more_time, "tile_1").text = "10 more minutes"
+	played = Ui.label("", 24, Rect2(880, 502, 300, 76))
+	page.add_child(played)
+
+func voice_page() -> void:
+	page = pages["Voice"]
+	page.add_child(Ui.label("For letters, say the short sound (\"sss\", not \"ess\" or \"suh\"). Pick any one to record it again.", 22, Rect2(60, 176, 1160, 36)))
+	add_row("Sounds", "sound_", 222)
+	add_row("Names", "name_", 268)
+	add_row("Numbers", "num_", 314)
+	heading = Ui.label("", 40, Rect2(160, 366, 960, 60))
+	count = Ui.label("", 22, Rect2(260, 432, 760, 30))
+	status = Ui.label("", 24, Rect2(260, 462, 760, 36))
+	page.add_child(heading)
+	page.add_child(count)
+	page.add_child(status)
+	# Record and Next sit together, because recording is mostly those two, over and over.
+	page.add_child(with_key("←", Ui.button("Back", 32, Rect2(100, 520, 150, 116), move.bind(-1), Look.color("tile_0"))))
+	record_button = with_key("Space", Ui.button("Record", 36, Rect2(264, 520, 280, 116), toggle_record, Look.color("tile_1")))
+	page.add_child(record_button)
+	page.add_child(with_key("→", Ui.button("Next", 36, Rect2(558, 520, 240, 116), move.bind(1), Look.color("tile_0"))))
+	page.add_child(with_key("Enter", Ui.button("Play", 32, Rect2(812, 520, 177, 116), play, Look.color("tile_2"))))
+	page.add_child(Ui.button("Remove", 28, Rect2(1003, 520, 177, 116), remove, Look.color("tile_3")))
+
+func settings_page() -> void:
+	page = pages["Settings"]
+	title_line("Learning", "Open every quest at once, and match the letter order your school uses.", 184)
+	unlock_button = setting(120, 276, 500, toggle_unlock, "tile_0")
+	order_button = setting(660, 276, 500, next_order, "tile_0")
+	title_line("Look and sound", "Music only plays between games, never during one.", 410)
+	theme_button = setting(120, 502, 380, next_theme, "tile_1")
+	music_button = setting(520, 502, 310, toggle.bind("music"), "tile_1")
+	effects_button = setting(850, 502, 310, toggle.bind("effects"), "tile_1")
+
+## The name of a group of settings, and a line to explain it.
+func title_line(title: String, about: String, top: float) -> void:
+	for line in [[title, 30, top, 44], [about, 21, top + 44, 32]]:
+		var text := Ui.label(line[0], line[1], Rect2(120, line[2], 1040, line[3]))
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		page.add_child(text)
+
 func setting(left: float, top: float, width: float, action: Callable, colour: String) -> Button:
-	var button := Ui.button("", 21, Rect2(left, top, width, 50), action, Look.color(colour))
-	for state in ["normal", "hover", "pressed"]:
-		button.get_theme_stylebox(state).set_content_margin_all(4)
-	add_child(button)
+	var button := Ui.button("", 26, Rect2(left, top, width, 76), action, Look.color(colour))
+	page.add_child(button)
 	return button
 
 ## A small button for each letter: green once it is in your voice.
 func add_row(title: String, start: String, top: float) -> void:
-	add_child(Ui.label(title, 19, Rect2(66, top, 90, 36)))
+	page.add_child(Ui.label(title, 19, Rect2(66, top, 90, 36)))
 	var row := keys.filter(func(key): return key.begins_with(start))
 	if start == "num_":
 		row = row.slice(0, 28) # the hundreds are a Next away
 	for i in row.size():
 		var chip := Ui.button(row[i].trim_prefix(start), 21 if start != "num_" else 17, Rect2(158 + i * 33.6, top, 31, 36), go_to.bind(row[i]))
 		chips[row[i]] = chip
-		add_child(chip)
+		page.add_child(chip)
 
 func refresh() -> void:
 	var recorded := keys.filter(Voice.has_recording).size()
@@ -108,21 +155,21 @@ func refresh() -> void:
 			style.set_content_margin_all(0)
 			chips[key].add_theme_stylebox_override(state, style)
 	status.text = "Your voice" if Voice.has_recording(keys[index]) else "A made-up voice for now" if Voice.has_stand_in(keys[index]) else "Computer voice for now"
-	unlock_button.text = "All unlocked" if Save.data["unlock_all"] else "Unlock: in order"
+	unlock_button.text = "Quests: all open" if Save.data["unlock_all"] else "Quests: open one by one"
 	var limit := int(Save.data["limit_minutes"])
 	limit_button.text = "Daily time: %d minutes" % limit if limit else "Daily time: no limit"
 	var extra := int(Save.today()["extra"])
-	played.text = "Played today: %d min" % roundi(Save.today()["seconds"] / 60.0) + ("\nTime today: %d min" % (limit + extra) if limit and extra else "")
+	played.text = "Played today: %d min" % roundi(Save.today()["seconds"] / 60.0) + ("\nAllowed today: %d min" % (limit + extra) if limit and extra else "")
 	var minutes := int(Save.data["session_minutes"])
 	if Save.in_session() and not Save.time_is_up():
 		session_button.text = "End this session"
-		session_label.text = "%s left. It carries on when you press Done." % preload("res://scripts/timer.gd").words(ceili(Save.time_left()))
+		session_label.text = "%s left" % preload("res://scripts/timer.gd").words(ceili(Save.time_left()))
 	else:
 		session_button.text = "Give %d minutes now" % minutes
-		session_label.text = "Starts when you press Done, whatever today's time says."
+		session_label.text = "Not started"
 	music_button.text = "Music: on" if Save.data["music"] else "Music: off"
 	effects_button.text = "Effects: on" if Save.data["effects"] else "Effects: off"
-	order_button.text = "Order: " + Content.ORDERS[Save.data["order"]]["title"]
+	order_button.text = "Letter order: " + Content.ORDERS[Save.data["order"]]["title"]
 	theme_button.text = "Theme: " + Look.info["title"]
 
 func go_to(key: String) -> void:
@@ -147,7 +194,7 @@ func play() -> void:
 
 ## Space records and stops, the arrows move, Enter plays. Pressing a letter goes to its sound, and pressing it again goes to its name.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
+	if not event.is_pressed() or event.is_echo() or tab_open != "Voice":
 		return
 	match event.keycode:
 		KEY_SPACE: toggle_record()

@@ -556,6 +556,11 @@ func sounds() -> void:
 		await get_tree().process_frame
 	check(not Voice.music.playing, "music can be turned off")
 	main.grown_ups()
+	check(main.screen.pages["Time"].visible and not main.screen.pages["Voice"].visible, "the grown-ups page opens on the time")
+	main.screen.open_tab("Settings")
+	check(main.screen.pages["Settings"].visible and not main.screen.pages["Time"].visible, "and shows one part at a time")
+	await shot("grownups_settings")
+	main.screen.open_tab("Voice")
 	await get_tree().process_frame
 	main.screen.toggle("music")
 	main.screen.toggle("effects")
@@ -808,8 +813,9 @@ func endings() -> void:
 		var node = world.get_node(who)
 		await wait_until(func(): return not node.has_meta("jumping"))
 		var start: Vector2 = node.position
-		for i in 3:
+		for i in 4:
 			node.gui_input.emit(touch)
+			check(node.has_node("Sword") == (who == "Hero" and i == 0), who + ": Wren swings her wooden sword first (%d)" % i)
 			check(node.has_meta("jumping"), who + " does something when touched (%d)" % i)
 			node.gui_input.emit(touch)
 			await wait_until(func(): return not node.has_meta("jumping"))

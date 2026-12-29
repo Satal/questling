@@ -59,11 +59,17 @@ func picture(key: String) -> Texture2D:
 			return load(file)
 	return null
 
+## Numbered pictures, such as `hero_sword_1` onwards. Empty if a theme has none.
+func frames(key: String) -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	while has_picture("%s_%d" % [key, out.size() + 1]):
+		out.append(picture("%s_%d" % [key, out.size() + 1]))
+	return out
+
 ## The pictures of one full walking loop, `hero_walk_1` onwards, or just `hero_walk` if a theme has no loop.
 func walk_frames() -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
-	while has_picture("hero_walk_%d" % (out.size() + 1)):
-		out.append(picture("hero_walk_%d" % (out.size() + 1)))
+	out.append_array(frames("hero_walk"))
 	if out.is_empty():
 		out.append(picture("hero_walk"))
 	return out
