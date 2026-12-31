@@ -170,7 +170,7 @@ func put_in_place() -> bool:
 			return OS.create_process(file_here(), ["/SILENT", "/SP-", "/NORESTART", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"]) > 0
 		"macOS":
 			var said := []
-			var done := OS.execute("/bin/sh", ["-c", MAC_SWAP, "sh", file_here(), mac_app()], said, true)
+			var done := OS.execute("/bin/sh", ["-xc", MAC_SWAP, "sh", file_here(), mac_app()], said, true)
 			DirAccess.remove_absolute(file_here())
 			if done != 0:
 				print(said)

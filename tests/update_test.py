@@ -13,7 +13,18 @@ work = pathlib.Path(tempfile.mkdtemp())
 def run(*args, wait=90):
     log = work / "log.txt"
     log.unlink(missing_ok=True)
-    subprocess.run([program, "--headless", "--log-file", str(log), "--", *args], timeout=wait, check=False)
+    game = subprocess.Popen([program, "--headless", "--log-file", str(log), "--", *args])
+    try:
+        game.wait(wait)
+    except subprocess.TimeoutExpired:
+        # Say what it was doing, or there is no way to tell from here.
+        if log.exists():
+            print(log.read_text(encoding="utf-8", errors="replace"))
+        if os.name != "nt":
+            subprocess.run(["ps", "-axo", "pid,ppid,etime,command"] if sys.platform == "darwin" else ["ps", "-ef"], check=False)
+        game.kill()
+        game.wait()
+        raise
     return log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
 
 
