@@ -1,5 +1,5 @@
 extends Node
-## Progress and settings, kept in one small file on this computer. Nothing is ever sent anywhere.
+## Progress and settings, kept in one small file on this computer. None of it is ever sent anywhere.
 
 ## Each child has a file of their own, holding their name, progress and settings. The first child's is the one the game
 ## has always used. Only recordings are shared.

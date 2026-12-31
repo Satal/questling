@@ -1,0 +1,149 @@
+# Tests the game, makes an installer for each system, and checks that an older copy can update itself to it.
+# Pushing a tag such as v0.2 also publishes a release, which is where installed copies look for updates.
+name: Build
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+env:
+  GODOT: 4.7.2-stable
+  OLD: 0.0.1 # pretends to be an older version, to update from
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Check that the tag and the version in project.godot agree
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME but project.godot says $version" >&2
+            exit 1
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: ~/godot-files
+          key: godot-${{ env.GODOT }}
+      - name: Get Godot
+        run: |
+          mkdir -p ~/godot-files ~/.local/share/godot/export_templates && cd ~/godot-files
+          from=https://github.com/godotengine/godot/releases/download/$GODOT
+          for file in Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz SHA512-SUMS.txt; do
+            [ -s "$file" ] || curl -sSfL --retry 3 -O "$from/$file"
+          done
+          sha512sum -c --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip -d /tmp/godot
+          sudo mv /tmp/godot/Godot_v${GODOT}_linux.x86_64 /usr/local/bin/godot
+          unzip -q Godot_v${GODOT}_export_templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates ~/.local/share/godot/export_templates/${GODOT/-/.}
+      - name: Export
+        run: env GODOT=godot packaging/export.sh && env GODOT=godot packaging/export.sh "$OLD"
+      - name: Test the game as it is packed, in two halves side by side
+        run: |
+          copy=$(mktemp -d)
+          tar --exclude=./build --exclude=./.git -cf - . | tar -xf - -C "$copy"
+          sed -i 's#tests/\*,##' "$copy/export_presets.cfg"
+          mkdir /tmp/packed
+          godot --headless --path "$copy" --export-pack Linux /tmp/packed/tests.pck
+          cd /tmp/packed
+          half() {
+            mkdir -p "data-$1"
+            XDG_DATA_HOME=$PWD/data-$1 timeout 600 godot --headless --main-pack tests.pck res://tests/tests.tscn -- --part="$1" > "$1.log" 2>&1
+          }
+          half games & one=$!
+          half quests & two=$!
+          failed=0
+          wait $one || failed=1
+          wait $two || failed=1
+          grep -hE "^FAIL|SCRIPT ERROR|failed$" games.log quests.log || true
+          exit $failed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: export
+          path: build
+          retention-days: 3
+
+  package:
+    needs: export
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, file: Questling-Linux-x86_64.AppImage }
+          - { os: windows-2025, file: Questling-Windows-Setup.exe }
+          - { os: macos-15, file: Questling-macOS.dmg }
+    runs-on: ${{ matrix.os }}
+    env:
+      NEW: ${{ needs.export.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: export
+          path: build
+
+      - name: Package and update (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          for v in "$NEW" "$OLD"; do packaging/linux.sh "build/$v" "out/$v"; done
+          "out/$OLD/${{ matrix.file }}" --install
+          python3 tests/update_test.py ~/.local/share/questling/Questling.AppImage "$OLD" "out/$NEW/${{ matrix.file }}" "$NEW"
+
+      - name: Package and update (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          foreach ($v in $env:NEW, $env:OLD) {
+            & $iscc /Qp "/DVersion=$v" "/DFrom=$PWD\build\$v" "/DTo=$PWD\out\$v" packaging\windows.iss
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Start-Process "out\$env:OLD\${{ matrix.file }}" -ArgumentList "/VERYSILENT", "/SP-", "/NORESTART" -Wait
+          Stop-Process -Name Questling -Force -ErrorAction SilentlyContinue
+          python tests/update_test.py "$env:LOCALAPPDATA\Programs\Questling\Questling.exe" $env:OLD "out\$env:NEW\${{ matrix.file }}" $env:NEW
+          exit $LASTEXITCODE
+
+      - name: Package and update (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          for v in "$NEW" "$OLD"; do packaging/macos.sh "build/$v" "out/$v"; done
+          hdiutil attach "out/$OLD/${{ matrix.file }}" -nobrowse -readonly -mountpoint /tmp/old
+          ditto /tmp/old/Questling.app /Applications/Questling.app
+          hdiutil detach /tmp/old
+          python3 tests/update_test.py /Applications/Questling.app/Contents/MacOS/Questling "$OLD" "out/$NEW/${{ matrix.file }}" "$NEW"
+          lipo -archs /Applications/Questling.app/Contents/MacOS/Questling
+          plutil -p /Applications/Questling.app/Contents/Info.plist | grep -E "Version|Microphone"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: out/${{ needs.export.outputs.version }}/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [export, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Questling-*
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Questling ${{ needs.export.outputs.version }}" --notes-file packaging/notes.md

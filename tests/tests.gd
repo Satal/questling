@@ -96,6 +96,7 @@ func _ready() -> void:
 	await shot("home")
 	check(Save.unlocked(0) and not Save.unlocked(1), "only the first stage starts open")
 	Engine.time_scale = 4.0 if shots else 8.0
+	AudioServer.playback_speed_scale = Engine.time_scale # speech has to keep up, as the game waits for it
 	if part == "games":
 		await games()
 		print("\n%d failed" % failures)
@@ -127,6 +128,8 @@ func _ready() -> void:
 	await friends_again()
 	numbers()
 	await sounds()
+	await heard_to_the_end()
+	await updates()
 	await progress()
 	main.home()
 	await shot("choose")
@@ -292,6 +295,7 @@ func recordings() -> void:
 func time_limit() -> void:
 	check(Save.today()["seconds"] > 0.0 and not Save.time_is_up(), "play time is counted")
 	Save.data["limit_minutes"] = 10
+	Save.today()["seconds"] = 1.0 # these tests run eight times too fast, so they may already have used it all
 	main.play(0)
 	await get_tree().process_frame
 	Save.today()["seconds"] = 601.0
@@ -602,6 +606,66 @@ func sounds() -> void:
 	check(Save.data["music"] and Save.data["effects"], "the grown-ups switches turn both back on")
 	main.home()
 
+## The next question never talks over "n for nanny", however long the recording is.
+func heard_to_the_end() -> void:
+	for spoken in [0.3, 4.0]:
+		var take := AudioStreamWAV.new()
+		take.format = AudioStreamWAV.FORMAT_16_BITS
+		take.mix_rate = 22050
+		var bytes := PackedByteArray()
+		bytes.resize(int(22050 * spoken) * 2)
+		take.data = bytes
+		DirAccess.make_dir_recursive_absolute(Voice.folder)
+		main.play(Content.KNOW)
+		await get_tree().process_frame
+		var world = main.screen
+		var words: Array = Content.letter_words(world.target)
+		take.save_to_wav(Voice.recording_path(words[-1]))
+		Voice.stop()
+		var ended := [0]
+		var note := func(): ended[0] += 1
+		Voice.speaker.finished.connect(note)
+		for letter in world.target:
+			await press(letter)
+		check(world.busy, "the right answer is celebrated")
+		await wait_until(func(): return not world.busy)
+		check(ended[0] == words.size(), "a %.1f second word is heard to the end before the next question" % spoken)
+		Voice.speaker.finished.disconnect(note)
+		DirAccess.remove_absolute(Voice.recording_path(words[-1]))
+	main.home()
+
+func updates() -> void:
+	check(Updates.newer("v0.2", "0.1") and Updates.newer("0.10", "0.9.2") and Updates.newer("0.1.1", "0.1"), "a newer version is recognised")
+	check(not Updates.newer("0.1", "0.1.0") and not Updates.newer("0.1", "0.2") and not Updates.newer("", "0.1"), "and the same or an older one is not")
+	var from := "https://github.com/Satal/questling/releases/download/"
+	var release := {"tag_name": "v9.0", "assets": []}
+	for system in Updates.FILES:
+		release["assets"].append({"name": Updates.FILES[system], "browser_download_url": from + "v9.0/" + Updates.FILES[system], "digest": "sha256:" + "a".repeat(64), "size": 5})
+	for system in Updates.FILES:
+		var one: Dictionary = Updates.read_release(release, system, "0.1", from)
+		check(one["version"] == "9.0" and one["address"].ends_with(Updates.FILES[system]) and one["sum"].length() == 64, "an update is found for " + system)
+	check(Updates.read_release(release, "Linux", "9.0", from) == {} and Updates.read_release(null, "Linux", "0.1", from) == {} and Updates.read_release({}, "Linux", "0.1", from) == {}, "nothing newer, or nonsense, is no update")
+	release["assets"][2]["browser_download_url"] = "https://example.com/" + Updates.FILES["Linux"]
+	release["assets"][0].erase("digest")
+	check(Updates.read_release(release, "Linux", "0.1", from) == {} and Updates.read_release(release, "Windows", "0.1", from) == {}, "a file from elsewhere, or one that can't be checked, is refused")
+	check(not Updates.can_install() and Updates.state == Updates.IDLE, "running from Godot never looks for updates")
+	main.grown_ups()
+	main.screen.open_tab("Settings")
+	Updates.found = {"version": "9.0", "size": 100}
+	for state in [Updates.LOOKING, Updates.NEWEST, Updates.FOUND, Updates.FETCHING, Updates.INSTALLING, Updates.IDLE]:
+		Updates.become(state)
+	check(main.screen.version_label.text.begins_with("Questling " + Updates.version()), "the grown-ups page shows the version")
+	await shot("grownups_updates")
+	main.home()
+	check(not main.screen.get_node("GrownUpsButton/Update").visible, "no dot when there is nothing new")
+	Updates.state = Updates.FOUND
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(main.screen.get_node("GrownUpsButton/Update").visible, "a dot when there is")
+	await shot("home_update")
+	Updates.state = Updates.IDLE
+	Updates.found = {}
+
 func progress() -> void:
 	Save.data["letters"]["b"] = {"right": 1, "wrong": 2, "streak": 0}
 	Save.mix_up("b", "d")
@@ -718,6 +782,7 @@ func ring() -> void:
 		await press(letter)
 	check(not world.card.picture.visible, "ring shows no picture before it is finished")
 	check(Voice.last_played == "sound_ng", "the next sound is spoken after each letter")
+	Voice.stop()
 	world.waited = 5.1
 	await get_tree().process_frame
 	check(world.keyboard.level == 1 and "g" in world.keyboard.lit, "waiting lights a wide patch")

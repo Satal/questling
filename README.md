@@ -7,7 +7,7 @@ around a keyboard.** Walk Princess Wren along the path, collect crystals, meet a
 
 - **Calm by design.** You choose how long to play, and a quiet red circle shows the time left. No question is timed. No losing, no adverts, no in-app purchases.
 - **Easy on the battery.** The screen is only redrawn when something moves.
-- **Private.** No account and no internet connection needed to play. Everything stays on your computer.
+- **Private.** No account and no internet connection needed to play. Your child's progress and your recordings stay on your computer. The only thing it uses the internet for is to look for a newer version, and you can turn that off.
 - **Your voice.** Record the letter sounds and words yourself, so your child hears you.
 - **Based on how schools teach.** It uses phonics, in an order many English schools follow. [Here is the thinking and the evidence](docs/learning.md).
 
@@ -79,15 +79,27 @@ computer is set to: UK and US are drawn exactly, and others use whatever the com
 
 ## Get it running
 
-There is no one-click installer yet, so Questling runs inside Godot, the free program it is made with. It takes about ten minutes, once.
+| | Download | Then |
+|---|---|---|
+| **Windows** 10 or 11 | [Questling-Windows-Setup.exe](https://github.com/Satal/questling/releases/latest/download/Questling-Windows-Setup.exe) | Open it. If Windows says it protected your PC, choose **More info**, then **Run anyway** |
+| **Mac**, macOS 11 or newer (13 on Apple silicon) | [Questling-macOS.dmg](https://github.com/Satal/questling/releases/latest/download/Questling-macOS.dmg) | Open it and drag Questling to **Applications**. The first time, your Mac will refuse to open it: go to **System Settings, Privacy & Security** and choose **Open Anyway** |
+| **Linux**, 64-bit PC | [Questling-Linux-x86_64.AppImage](https://github.com/Satal/questling/releases/latest/download/Questling-Linux-x86_64.AppImage) | Allow it to run (in its Properties, or with `chmod +x`) and open it. Run it once with `--install` to put it in your apps menu |
+
+The warnings appear because Questling is not signed with a paid Microsoft or Apple certificate. **F11** switches full screen.
+
+**Updates.** Questling looks for a newer version when it opens. If there is one, a small dot appears on the **Grown-ups** button, and
+**Settings** has an **Update now** button. Nothing is installed until you press it, and progress and recordings are kept.
+
+It has mostly been played on Linux. If something is wrong on your computer, please [tell us](https://github.com/Satal/questling/issues).
+
+### Without an installer
+
+This also works on a Raspberry Pi. It runs inside Godot, the free program Questling is made with, and does not update itself.
 
 1. Download **Godot 4.7** or newer (the standard version, not .NET) from [godotengine.org](https://godotengine.org/download) and unzip it.
 2. On this page, press the green **Code** button, choose **Download ZIP**, and unzip that too.
 3. Open Godot, choose **Import**, and pick the `project.godot` file inside the Questling folder.
-4. Press **F5** to play. **F11** switches full screen.
-
-It is written for Windows, Linux and the Raspberry Pi 4, but **so far it has only been tested on Linux**. If you try it on anything
-else, please [tell us how it went](https://github.com/Satal/questling/issues).
+4. Press **F5** to play.
 
 <details>
 <summary>Using a terminal instead</summary>
@@ -179,6 +191,11 @@ godot --headless res://tests/tests.tscn
 - `scripts/content.gd` holds the letters, words and quests.
 - `scripts/quest.gd` is what every quest shares. `scripts/letters_world.gd` and `scripts/numbers_world.gd` ask the questions, with `scripts/patterns_world.gd` for patterns. `scripts/path.gd` is the dice game. `scripts/decorate.gd` runs the castle shop.
 - `tools/make_assets.sh` makes the computer voice and stand-in pictures.
+- `scripts/updates.gd` finds and installs new versions. `packaging/` makes the installers.
+
+To publish a version: change `config/version` in `project.godot` and `packaging/notes.md`, then push a tag with the same number, such as `v0.2`.
+GitHub tests the game, builds all three installers, checks that an older copy can update to each one, and publishes the release.
+Keep the file names the same, as installed copies look for them.
 </details>
 
 ## Licences

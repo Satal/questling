@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Questling
+Comment=Little adventures in reading, writing and typing
+Exec=Questling.x86_64
+Icon=questling
+Categories=Education;Game;KidsGame;
+Terminal=false
+StartupWMClass=Questling
