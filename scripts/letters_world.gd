@@ -521,7 +521,7 @@ func remember() -> void:
 		frame.add_child(Ui.picture(art, Rect2(Vector2(16, 16), spot.size - Vector2(32, 32))))
 		task.add_child(frame)
 		Ui.bounce(frame, 1.15)
-	celebrate(words, maxf(0.7, Voice.length_of(words) - 0.5))
+	celebrate(words)
 
 ## All three faces of "a" side by side: handwritten, printed and capital.
 func show_shapes() -> void:
@@ -548,6 +548,8 @@ func _process(delta: float) -> void:
 		searching += delta
 	if busy or finished or (keyboard.level == keyboard.EXACT if keyboard else helped):
 		return
+	if Voice.talking():
+		return # help is never given over the top of the question
 	waited += delta
 	if waited > (KEY_HINT_SECONDS if keyboard and (typed > 0 or keyboard.level > 0) else HINT_AFTER_SECONDS):
 		waited = 0.0

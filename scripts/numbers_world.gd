@@ -426,6 +426,7 @@ func help() -> void:
 		thing.self_modulate = Color.WHITE
 	Voice.say(["say_together"])
 	await get_tree().create_timer(1.6).timeout
+	await Voice.quiet(0.05)
 	for thing in things:
 		if not still_asking(mine):
 			return
@@ -434,6 +435,7 @@ func help() -> void:
 		var said := touch(thing)
 		Voice.say(said)
 		await get_tree().create_timer(0.35 + 0.55 * said.size()).timeout
+		await Voice.quiet(0.05)
 	if still_asking(mine):
 		Voice.say(ending)
 		Ui.bounce(cards[target], 1.25)
@@ -442,7 +444,7 @@ func still_asking(which: int) -> bool:
 	return is_inside_tree() and which == round_number and not busy and not finished
 
 func _process(delta: float) -> void:
-	if busy or finished or helped:
+	if busy or finished or helped or Voice.talking():
 		return
 	waited += delta
 	if waited > HINT_AFTER_SECONDS:
