@@ -15,6 +15,7 @@ env:
 jobs:
   export:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -81,6 +82,7 @@ jobs:
           - { os: windows-2025, file: Questling-Windows-Setup.exe }
           - { os: macos-15, file: Questling-macOS.dmg }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     env:
       NEW: ${{ needs.export.outputs.version }}
     steps:
@@ -108,7 +110,10 @@ jobs:
             & $iscc /Qp "/DVersion=$v" "/DFrom=$PWD\build\$v" "/DTo=$PWD\out\$v" packaging\windows.iss
             if ($LASTEXITCODE) { exit 1 }
           }
-          Start-Process "out\$env:OLD\${{ matrix.file }}" -ArgumentList "/VERYSILENT", "/SP-", "/NORESTART" -Wait
+          # Not -Wait, which would also wait for the game that the installer opens.
+          $setup = Start-Process "out\$env:OLD\${{ matrix.file }}" -ArgumentList "/VERYSILENT", "/SP-", "/NORESTART" -PassThru
+          if (-not $setup.WaitForExit(120000)) { throw "The installer did not finish" }
+          Start-Sleep 3
           Stop-Process -Name Questling -Force -ErrorAction SilentlyContinue
           python tests/update_test.py "$env:LOCALAPPDATA\Programs\Questling\Questling.exe" $env:OLD "out\$env:NEW\${{ matrix.file }}" $env:NEW
           exit $LASTEXITCODE
