@@ -122,8 +122,6 @@ func _ready() -> void:
 	no_repeats()
 	await missing_letters()
 	await sound_talk()
-	if part == "":
-		await games()
 	await book()
 	await friends_again()
 	numbers()
@@ -168,6 +166,8 @@ func _ready() -> void:
 	check(main.screen.index == 0, "recording starts at the first sound without one")
 	await shot("grownups")
 	main.home()
+	if part == "":
+		await games() # last, as it ends by clearing the save
 	forget_saves()
 	print("%d failed" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -1056,6 +1056,7 @@ func children() -> void:
 	Save.data["gems"] = 41
 	Save.data["order"] = "masdt"
 	Save.data["limit_minutes"] = 20
+	Save.today()["seconds"] = 1.0
 	main.grown_ups()
 	main.screen.open_tab("Children")
 	main.screen.rename("Robin")
