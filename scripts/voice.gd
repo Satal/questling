@@ -63,14 +63,6 @@ func _play() -> void:
 	speaker.play()
 	started.emit(place)
 
-## How many seconds it takes to say all of these.
-func length_of(keys: Array, quiet_between := 0.0) -> float:
-	var total := 0.0
-	for key in keys:
-		var stream := stream_for(key)
-		total += stream.get_length() if stream else 0.0
-	return total + quiet_between * maxi(0, keys.size() - 1)
-
 func _next() -> void:
 	if queue.is_empty():
 		return
@@ -102,7 +94,17 @@ func stop() -> void:
 	speaker.stop()
 
 func talking() -> bool:
-	return speaker.playing or not pause.is_stopped()
+	return speaker.playing or not pause.is_stopped() or not queue.is_empty()
+
+const BREATH := 0.35 # seconds of quiet after the last word, so its ending is heard before anything else is said
+
+## Comes back once everything has been said. Recordings can be any length, so nothing should guess how long they take.
+## The quiet has to be unbroken, as the player also looks idle for a moment between one sound and the next.
+func quiet(breath := BREATH) -> void:
+	var still := 0.0
+	while talking() or still < breath:
+		still = 0.0 if talking() else still + get_process_delta_time()
+		await get_tree().process_frame
 
 ## A theme can bring its own `music_home.ogg` and `music_decorate.ogg`. An empty name means quiet.
 func music_for(key: String) -> AudioStream:

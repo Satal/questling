@@ -1,0 +1,17 @@
+#!/bin/sh
+# Starts Questling. With --install, puts it in the apps menu for this user first.
+here=$(dirname "$(readlink -f "$0")")
+if [ "$1" = "--install" ]; then
+	set -e
+	share=${XDG_DATA_HOME:-$HOME/.local/share}
+	mkdir -p "$share/questling" "$share/applications" "$share/icons/hicolor/256x256/apps"
+	app=$share/questling/Questling.AppImage
+	cp "$APPIMAGE" "$app.new"
+	chmod +x "$app.new"
+	mv "$app.new" "$app"
+	cp "$here/questling.png" "$share/icons/hicolor/256x256/apps/questling.png"
+	sed "s|^Exec=.*|Exec=\"$app\"|" "$here/questling.desktop" > "$share/applications/questling.desktop"
+	echo "Questling is in your apps menu. You can delete the file you downloaded."
+	exit 0
+fi
+exec "$here/Questling.x86_64" "$@"

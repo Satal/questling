@@ -102,6 +102,7 @@ const SOUND_GAP := 0.12 # seconds between sounds: long enough to tell them apart
 func first_time() -> bool:
 	return mistakes == 0 and not helped
 
+## `pause` is the shortest time to look at the answer. The next question always waits for the voice to finish.
 func celebrate(words: Array, pause := 0.7, parts: Array = []) -> void:
 	busy = true
 	step += 1
@@ -109,14 +110,21 @@ func celebrate(words: Array, pause := 0.7, parts: Array = []) -> void:
 		first_times += 1
 	Voice.effect("chime")
 	speak(words, SOUND_GAP if parts else 0.0, parts)
-	if parts:
-		pause = maxf(pause, Voice.length_of(words, SOUND_GAP) + 0.1)
 	var frames := Look.walk_frames()
 	var tween := create_tween()
 	tween.tween_method(walk.bind(frames), step - 1.0, float(step), 0.8).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(collect.bind(steps[step - 1]))
 	tween.tween_interval(pause)
-	tween.tween_callback(finish if step >= STEPS else ask)
+	tween.tween_callback(move_on)
+
+func move_on() -> void:
+	await Voice.quiet()
+	if not is_inside_tree():
+		return
+	if step >= STEPS:
+		finish()
+	else:
+		ask()
 
 ## `place` counts steps along the path. Her legs follow the ground she covers, so her feet never slide.
 func walk(place: float, frames: Array[Texture2D]) -> void:

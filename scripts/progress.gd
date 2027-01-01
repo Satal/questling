@@ -185,7 +185,10 @@ static func sheet_words() -> Array:
 ## Makes a page and opens it in the web browser, where it can be printed. It is a file on this computer.
 static func write_sheet(folder: String) -> String:
 	DirAccess.make_dir_recursive_absolute(folder)
-	DirAccess.copy_absolute("res://fonts/Andika-R.ttf", folder + "/Andika-R.ttf")
+	# From the loaded font, as an installed game no longer has the file itself.
+	var font := FileAccess.open(folder + "/Andika-R.ttf", FileAccess.WRITE)
+	font.store_buffer(load("res://fonts/Andika-R.ttf").data)
+	font.close()
 	Look.picture("hero_idle").get_image().save_png(folder + "/hero.png")
 	var rows := ""
 	for letter in sheet_letters():

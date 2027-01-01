@@ -129,6 +129,11 @@ func friend_moves() -> bool:
 func pause(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
+## The same, but longer if somebody is still speaking.
+func pause_to_hear(seconds: float) -> void:
+	await pause(seconds)
+	await Voice.quiet(0.05)
+
 func roll() -> void:
 	if state == ROLL and not friend_moves():
 		roll_dice()
@@ -153,7 +158,7 @@ func roll_dice() -> void:
 	waited = 0.0
 	if friend_moves():
 		while left > 0:
-			await pause(0.95)
+			await pause_to_hear(0.95)
 			if not is_inside_tree():
 				return
 			hop()
@@ -187,12 +192,12 @@ func hop() -> void:
 	if left > 0:
 		return
 	state = WAITING
-	await pause(1.1)
+	await pause_to_hear(1.1)
 	if not is_inside_tree():
 		return
 	if number == length:
 		Voice.effect("chime")
-		await pause(0.8)
+		await pause_to_hear(0.8)
 		if not is_inside_tree():
 			return
 	if places.min() == length:

@@ -198,6 +198,11 @@ func add_grown_ups_button(page: Control) -> void:
 	var fill := Ui.panel(Rect2(26, 43, 0, 5), Look.color("accent").darkened(0.35), 2)
 	fill.name = "Fill"
 	button.add_child(fill)
+	# A quiet dot for a grown-up to notice when there is a newer version. It asks nothing of a child.
+	var dot := Ui.panel(Rect2(190, 6, 14, 14), Color("C2571A"), 7)
+	dot.name = "Update"
+	dot.visible = Updates.state == Updates.FOUND
+	button.add_child(dot)
 	button.button_down.connect(func(): holding = true; hold_time = 0.0)
 	button.button_up.connect(func(): holding = false; show_hold(button))
 	page.add_child(button)
@@ -224,6 +229,8 @@ func _process(delta: float) -> void:
 	timer.visible = playing and Save.time_given() > 0.0
 	if timer.visible:
 		timer.show_time(Save.time_left(), Save.time_given())
+	if screen and screen.has_node("GrownUpsButton"):
+		screen.get_node("GrownUpsButton/Update").visible = Updates.state == Updates.FOUND
 	if holding:
 		hold_time += delta
 		if hold_time > HOLD:

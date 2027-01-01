@@ -139,7 +139,7 @@ func answer(chosen: String) -> void:
 	Ui.bounce(gap, 1.3)
 	# The last time round, with her answer finishing it.
 	var words: Array = line.slice(1 - unit.size()).map(Content.word_key) + [Content.word_key(target)]
-	celebrate(words, maxf(0.9, Voice.length_of(words) - 0.4))
+	celebrate(words, 0.9)
 
 ## Something to carry on with a pencil.
 func to_write() -> String:

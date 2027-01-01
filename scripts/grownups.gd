@@ -32,6 +32,9 @@ var played: Label
 var chips := {} # one small button for each letter sound and name
 var music_button: Button
 var effects_button: Button
+var version_label: Label
+var update_button: Button
+var automatic_button: Button
 
 const LIMITS: Array[int] = [0, 10, 15, 20, 30, 45, 60]
 
@@ -126,6 +129,47 @@ func settings_page() -> void:
 	theme_button = setting(120, 502, 380, next_theme, "tile_1")
 	music_button = setting(520, 502, 310, toggle.bind("music"), "tile_1")
 	effects_button = setting(850, 502, 310, toggle.bind("effects"), "tile_1")
+	version_label = Ui.label("", 22, Rect2(120, 594, 520, 52))
+	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	page.add_child(version_label)
+	automatic_button = small("", Rect2(660, 594, 240, 52), func(): Updates.set_automatic(not Updates.automatic), "tile_2")
+	page.add_child(automatic_button)
+	update_button = small("", Rect2(920, 594, 240, 52), update, "accent")
+	page.add_child(update_button)
+	Updates.changed.connect(show_updates)
+	show_updates()
+
+## One button that does whatever comes next.
+func update() -> void:
+	if not Updates.can_install() or Updates.state == Updates.FAILED:
+		OS.shell_open(Updates.PAGE)
+	elif Updates.state == Updates.FOUND:
+		Updates.install()
+	else:
+		Updates.look()
+
+func show_updates() -> void:
+	var here := "Questling " + Updates.version()
+	var next := "Questling " + str(Updates.found.get("version", ""))
+	automatic_button.visible = Updates.can_install()
+	automatic_button.text = "Look by itself: %s" % ("on" if Updates.automatic else "off")
+	update_button.text = "Look for updates"
+	update_button.disabled = Updates.state in [Updates.LOOKING, Updates.FETCHING, Updates.INSTALLING]
+	match Updates.state:
+		Updates.LOOKING: version_label.text = here + ". Looking for a newer one..."
+		Updates.NEWEST: version_label.text = here + " is the newest version."
+		Updates.FOUND:
+			version_label.text = next + " is ready. It takes a minute."
+			update_button.text = "Update now"
+		Updates.FETCHING: version_label.text = "Fetching %s: %d%%" % [next, int(Updates.part_fetched() * 100)]
+		Updates.INSTALLING: version_label.text = "Installing. Questling will open again."
+		Updates.FAILED:
+			version_label.text = Updates.problem
+			update_button.text = "Open its web page"
+		_: version_label.text = here
+	if not Updates.can_install():
+		version_label.text = here + (". Move it to Applications to update it." if Updates.on_loan() else "")
+		update_button.text = "See all versions"
 
 ## Everybody who plays. Built again after each change.
 func children_page() -> void:
