@@ -10,22 +10,27 @@ new_file = pathlib.Path(new_file).resolve()
 work = pathlib.Path(tempfile.mkdtemp())
 
 
-def run(*args, wait=90):
+def run(*args, wait=90, until=None):
+    """Runs the game until it closes, or until it says something, and gives back its log."""
     log = work / "log.txt"
     log.unlink(missing_ok=True)
+    said = lambda: log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     game = subprocess.Popen([program, "--headless", "--log-file", str(log), "--", *args])
-    try:
-        game.wait(wait)
-    except subprocess.TimeoutExpired:
-        # Say what it was doing, or there is no way to tell from here.
-        if log.exists():
-            print(log.read_text(encoding="utf-8", errors="replace"))
-        if os.name != "nt":
-            subprocess.run(["ps", "-axo", "pid,ppid,etime,command"] if sys.platform == "darwin" else ["ps", "-ef"], check=False)
+    end = time.time() + wait
+    while game.poll() is None and time.time() < end:
+        # Once it has said that an update failed, it is not going to close.
+        if "Update: " in said():
+            break
+        time.sleep(0.2)
+    if game.poll() is None:
+        if not until or until not in said():
+            # Say what it was doing, or there is no way to tell from here.
+            print(said())
+            if os.name != "nt":
+                subprocess.run(["ps", "-axo", "pid,ppid,command"] if sys.platform == "darwin" else ["ps", "-ef"], check=False)
         game.kill()
         game.wait()
-        raise
-    return log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    return said()
 
 
 def version():
@@ -64,11 +69,9 @@ def windows_done():
 
 assert version() == old, f"expected {old} to be installed, found {version()}"
 
-# A damaged file must never be installed. The game stays open afterwards, so it is stopped here.
-try:
-    run(serve("0" * 64), "--update-now", wait=20)
-except subprocess.TimeoutExpired:
-    pass
+# A damaged file must never be installed, and the game stays open afterwards.
+log = run(serve("0" * 64), "--update-now", until="The update arrived damaged.")
+assert "The update arrived damaged." in log, "the damaged update was never looked at"
 assert version() == old, "a damaged update was installed"
 print("ok    a damaged update is refused")
 

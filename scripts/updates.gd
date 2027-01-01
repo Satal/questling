@@ -170,10 +170,10 @@ func put_in_place() -> bool:
 			return OS.create_process(file_here(), ["/SILENT", "/SP-", "/NORESTART", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"]) > 0
 		"macOS":
 			var said := []
-			var done := OS.execute("/bin/sh", ["-xc", MAC_SWAP, "sh", file_here(), mac_app()], said, true)
+			var done := swap(file_here(), mac_app(), said)
 			DirAccess.remove_absolute(file_here())
 			if done != 0:
-				print(said)
+				print("".join(said))
 				return false
 			return OS.create_process("/usr/bin/open", ["-n", mac_app()]) > 0
 		"Linux":
@@ -186,8 +186,23 @@ func put_in_place() -> bool:
 			return OS.create_process(here, []) > 0
 	return false
 
-const MAC_SWAP := """set -e
-image=$1; app=$2; place=$(mktemp -d)
+## Runs the script from a file, with the paths beside it: Godot puts everything it runs through a shell, which would
+## spoil every $ and quote mark.
+static func swap(image: String, app: String, said: Array) -> int:
+	var script := image.get_base_dir() + "/swap.sh"
+	var file := FileAccess.open(script, FileAccess.WRITE)
+	if file == null:
+		return -1
+	file.store_string(MAC_SWAP)
+	file.close()
+	OS.set_environment("QUESTLING_IMAGE", image)
+	OS.set_environment("QUESTLING_APP", app)
+	var done := OS.execute("/bin/sh", [script], said, true)
+	DirAccess.remove_absolute(script)
+	return done
+
+const MAC_SWAP := """set -ex
+image=$QUESTLING_IMAGE; app=$QUESTLING_APP; place=$(mktemp -d)
 hdiutil attach "$image" -nobrowse -readonly -quiet -mountpoint "$place"
 trap 'hdiutil detach "$place" -quiet || true' EXIT
 rm -rf "$app.new" "$app.old"

@@ -4,6 +4,7 @@ config_version=5
 config/name="Questling"
 config/version="0.1"
 config/description="Little adventures in reading, writing and typing"
+run/flush_stdout_on_print=true
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/icon.png"
